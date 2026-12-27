@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { KeyRound, Pencil, Radio, Send, Trash2, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, KeyRound, Pencil, Radio, RefreshCw, Send, Trash2, Wifi, WifiOff, X } from 'lucide-react';
+import { isNativeAndroid } from '../lib/wifiPlugin';
 import { RemoteButton, RemoteDevice } from '../types';
 
 interface ModalShellProps {
@@ -425,3 +426,189 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     </div>
   </ModalShell>
 );
+
+interface WifiConnectModalProps {
+  connected: boolean;
+  demoMode: boolean;
+  checking: boolean;
+  deviceName?: string;
+  onConnectEsp: (ssid: string, password: string) => Promise<void>;
+  onOpenPhoneWifi: () => Promise<void>;
+  onRecheck: () => Promise<void>;
+  onClose: () => void;
+}
+
+const LS_ESP_SSID = 'mi_ir_esp_ssid';
+const LS_ESP_PASS = 'mi_ir_esp_pass';
+
+export const WifiConnectModal: React.FC<WifiConnectModalProps> = ({
+  connected,
+  demoMode,
+  checking,
+  deviceName,
+  onConnectEsp,
+  onOpenPhoneWifi,
+  onRecheck,
+  onClose,
+}) => {
+  const [ssid, setSsid] = useState<string>(() => {
+    try {
+      return localStorage.getItem(LS_ESP_SSID) || 'IR Blaster';
+    } catch {
+      return 'IR Blaster';
+    }
+  });
+  const [password, setPassword] = useState<string>(() => {
+    try {
+      return localStorage.getItem(LS_ESP_PASS) || '88888888';
+    } catch {
+      return '88888888';
+    }
+  });
+  const [connecting, setConnecting] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const native = isNativeAndroid();
+
+  const saveCreds = (nextSsid: string, nextPass: string) => {
+    try {
+      localStorage.setItem(LS_ESP_SSID, nextSsid);
+      localStorage.setItem(LS_ESP_PASS, nextPass);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleConnect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSsid = ssid.trim() || 'IR Blaster';
+    saveCreds(cleanSsid, password);
+    setConnecting(true);
+    try {
+      await onConnectEsp(cleanSsid, password);
+    } finally {
+      setConnecting(false);
+    }
+  };
+
+  const handleCopyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(password);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Ignore
+    }
+  };
+
+  return (
+    <ModalShell title="ESP8266 WiFi Connection" onClose={onClose}>
+      {/* Live Status Pill */}
+      <div
+        className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${
+          connected
+            ? 'bg-emerald-500/12 border-emerald-500/30'
+            : demoMode
+            ? 'bg-amber-500/12 border-amber-500/30'
+            : 'bg-red-500/12 border-red-500/30'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              connected
+                ? 'bg-emerald-500/20 text-emerald-500'
+                : demoMode
+                ? 'bg-amber-500/20 text-amber-500'
+                : 'bg-red-500/20 text-red-500'
+            }`}
+          >
+            {connected ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">
+              {connected ? 'Connected' : demoMode ? 'Demo Mode Active' : 'Disconnected'}
+            </div>
+            <div className="text-xs text-[var(--text-muted)] truncate">
+              {connected
+                ? `${deviceName || ssid} · 192.168.4.1`
+                : 'ESP8266 hotspot not reachable'}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void onRecheck()}
+          disabled={checking || connecting}
+          className="min-h-[36px] px-3 rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 shrink-0 active:scale-95 disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} />
+          Check
+        </button>
+      </div>
+
+      <form onSubmit={(e) => void handleConnect(e)} className="space-y-3">
+        <label className="block">
+          <span className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+            ESP WiFi Name (SSID)
+          </span>
+          <input
+            type="text"
+            maxLength={32}
+            value={ssid}
+            onChange={(e) => setSsid(e.target.value)}
+            placeholder="IR Blaster"
+            className="w-full min-h-[42px] rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] px-3.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#FF6700]"
+          />
+        </label>
+
+        <div className="block">
+          <span className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+            WiFi Password
+          </span>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              maxLength={63}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="88888888"
+              className="flex-1 min-h-[42px] rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] px-3.5 text-sm font-mono text-[var(--text-primary)] focus:outline-none focus:border-[#FF6700]"
+            />
+            <button
+              type="button"
+              onClick={() => void handleCopyPassword()}
+              aria-label="Copy WiFi password"
+              className="min-h-[42px] min-w-[42px] rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] flex items-center justify-center text-[var(--text-secondary)] active:scale-95"
+            >
+              {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={connecting}
+          className="w-full min-h-[48px] rounded-2xl bg-[#FF6700] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 active:scale-[0.98] disabled:opacity-50"
+        >
+          <Wifi className={`w-4 h-4 ${connecting ? 'animate-pulse' : ''}`} />
+          {connecting
+            ? 'Connecting to ESP WiFi...'
+            : native
+            ? 'Connect to ESP WiFi'
+            : 'Connect / Check ESP'}
+        </button>
+      </form>
+
+      {native && (
+        <button
+          type="button"
+          onClick={() => void onOpenPhoneWifi()}
+          className="w-full min-h-[44px] rounded-2xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 active:scale-[0.98]"
+        >
+          <ExternalLink className="w-3.5 h-3.5 text-[#FF6700]" />
+          Open Phone WiFi Settings
+        </button>
+      )}
+    </ModalShell>
+  );
+};

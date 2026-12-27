@@ -42,7 +42,7 @@ interface SettingsViewProps {
   onNotify: (msg: string, kind: 'info' | 'success' | 'error') => void;
 }
 
-const FIXED_SSID = 'IR BLASTER';
+const FIXED_SSID = 'IR Blaster';
 const FIXED_PASSWORD = '88888888';
 
 function formatUptime(seconds: number): string {

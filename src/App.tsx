@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Moon, RefreshCw, Sun, WifiOff, X } from 'lucide-react';
+import { Moon, RefreshCw, Sun, Wifi, WifiOff, X } from 'lucide-react';
 import {
   ACState,
   ApplianceType,
@@ -53,7 +53,9 @@ import {
   ConfirmModal,
   CustomRemoteModal,
   RenameRemoteModal,
+  WifiConnectModal,
 } from './components/Modals';
+import { connectToEspWifi, openDeviceWifiSettings } from './lib/wifiPlugin';
 
 function loadInitialTheme(): ThemeMode {
   try {
@@ -143,6 +145,7 @@ export default function App() {
     keyPreview: string;
   } | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [wifiModalOpen, setWifiModalOpen] = useState(false);
   const retryAfterAuthRef = useRef<(() => Promise<void>) | null>(null);
 
   const notify = useCallback((message: string, kind: ToastItem['kind'] = 'info') => {
@@ -331,6 +334,16 @@ export default function App() {
     void syncWithDevice({ baseUrl, demoMode });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseUrl, demoMode]);
+
+  useEffect(() => {
+    const onResume = () => {
+      if (document.visibilityState === 'visible' && !demoMode) {
+        void syncWithDevice({ baseUrl, demoMode: false });
+      }
+    };
+    document.addEventListener('visibilitychange', onResume);
+    return () => document.removeEventListener('visibilitychange', onResume);
+  }, [baseUrl, demoMode, syncWithDevice]);
 
   useEffect(() => {
     if (activeTab === 'ac' && (connected || demoMode)) {
@@ -703,6 +716,53 @@ export default function App() {
     [persistLayout]
   );
 
+  const handleConnectEspWifi = useCallback(
+    async (ssid: string, password: string) => {
+      try {
+        const res = await connectToEspWifi(ssid, password);
+        if (res.connected) {
+          if (demoMode) {
+            setDemoMode(false);
+            try {
+              localStorage.setItem(STORAGE_KEYS.demoMode, '0');
+            } catch {
+              // Ignore
+            }
+          }
+          await syncWithDevice({ baseUrl, demoMode: false }, { showToast: true, forcePull: true });
+          setWifiModalOpen(false);
+          return;
+        }
+        if (res.cancelled) {
+          notify('WiFi connection cancelled or timed out', 'error');
+          return;
+        }
+        if (res.openedSettings) {
+          notify('Select "IR Blaster" in WiFi Settings, then return to app', 'info');
+          return;
+        }
+        if (res.webFallback) {
+          await syncWithDevice({ baseUrl, demoMode: false }, { showToast: true });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Could not connect to ESP WiFi';
+        notify(msg, 'error');
+      }
+    },
+    [baseUrl, demoMode, notify, syncWithDevice]
+  );
+
+  const handleOpenPhoneWifi = useCallback(async () => {
+    try {
+      const opened = await openDeviceWifiSettings();
+      if (!opened) {
+        notify('Open WiFi Settings on your phone and join "IR Blaster"', 'info');
+      }
+    } catch {
+      notify('Could not open WiFi Settings', 'error');
+    }
+  }, [notify]);
+
   const handleAuthSubmit = (password: string) => {
     setAuthPassword(password);
     setAuthModalOpen(false);
@@ -760,20 +820,39 @@ export default function App() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              onClick={() => setWifiModalOpen(true)}
+              aria-label="ESP WiFi connection status"
+              title="Tap to connect to ESP8266 WiFi"
+              className={`min-h-[36px] px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-semibold active:scale-95 transition whitespace-nowrap ${
+                connected
+                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-500'
+                  : demoMode
+                  ? 'bg-amber-500/12 border-amber-500/30 text-amber-500'
+                  : 'bg-red-500/12 border-red-500/30 text-red-500'
+              }`}
+            >
+              {connected || demoMode ? (
+                <Wifi className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <WifiOff className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{connected ? 'Connected' : demoMode ? 'Demo' : 'Disconnected'}</span>
+            </button>
+            <button
+              type="button"
               disabled={syncing || checking}
               onClick={() => void syncWithDevice(undefined, { showToast: true, forcePull: true })}
               aria-label="Sync setup from ESP8266"
               title="Sync saved remotes and learned codes from ESP8266"
-              className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] active:scale-95 disabled:opacity-50 whitespace-nowrap"
+              className="min-h-[36px] min-w-[36px] px-2.5 rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] inline-flex items-center justify-center gap-1 text-xs font-semibold text-[var(--text-primary)] active:scale-95 disabled:opacity-50 whitespace-nowrap"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-[#FF6700] ${syncing || checking ? 'animate-spin' : ''}`} />
-              Sync
             </button>
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95"
+              className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95"
             >
               {theme === 'dark' ? (
                 <Sun className="w-[18px] h-[18px]" />
@@ -784,26 +863,31 @@ export default function App() {
           </div>
         </header>
 
-        {/* Unreachable ESP8266 Demo Prompt Banner (no raw IP exposed) */}
+        {/* Unreachable ESP8266 Banner */}
         {showOfflineBanner && (
           <div className="mx-4 mt-3 p-3 rounded-2xl glass-panel flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setWifiModalOpen(true)}
+              aria-label="Connect to ESP WiFi"
+              className="w-9 h-9 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center shrink-0 active:scale-95"
+            >
               <WifiOff className="w-4 h-4" />
-            </div>
-            <div className="flex-1 min-w-0">
+            </button>
+            <div className="flex-1 min-w-0" onClick={() => setWifiModalOpen(true)}>
               <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                Not connected to IR BLASTER
+                ESP8266 Disconnected
               </div>
               <div className="text-[11px] text-[var(--text-muted)] truncate">
-                Join WiFi &ldquo;IR BLASTER&rdquo; or try Demo Mode
+                Tap WiFi to connect &ldquo;IR Blaster&rdquo;
               </div>
             </div>
             <button
               type="button"
-              onClick={() => handleToggleDemoMode(true)}
+              onClick={() => setWifiModalOpen(true)}
               className="min-h-[34px] px-3 rounded-xl bg-[#FF6700] text-white text-xs font-semibold whitespace-nowrap shrink-0 active:scale-95"
             >
-              Demo Mode
+              Connect
             </button>
             <button
               type="button"
@@ -1057,6 +1141,19 @@ export default function App() {
               setAuthModalOpen(false);
               retryAfterAuthRef.current = null;
             }}
+          />
+        )}
+
+        {wifiModalOpen && (
+          <WifiConnectModal
+            connected={connected}
+            demoMode={demoMode}
+            checking={checking || syncing}
+            deviceName={status?.name}
+            onConnectEsp={handleConnectEspWifi}
+            onOpenPhoneWifi={handleOpenPhoneWifi}
+            onRecheck={() => syncWithDevice({ baseUrl, demoMode: false }, { showToast: true })}
+            onClose={() => setWifiModalOpen(false)}
           />
         )}
       </div>
