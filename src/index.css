@@ -1,0 +1,185 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #F2F4F8;
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-solid: #FFFFFF;
+  --bg-elevated: rgba(255, 255, 255, 0.92);
+  --bg-glass-subtle: rgba(15, 23, 42, 0.045);
+  --border-glass: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent-mi: #FF6700;
+  --accent-mi-soft: rgba(255, 103, 0, 0.12);
+  --accent-ac: #0B6BCB;
+  --accent-ac-soft: rgba(11, 107, 203, 0.12);
+  --shadow-glass: 0 8px 30px rgba(15, 23, 42, 0.06);
+  color-scheme: light;
+}
+
+.dark {
+  --bg-canvas: #0D1015;
+  --bg-surface: rgba(22, 27, 34, 0.72);
+  --bg-surface-solid: #161B22;
+  --bg-elevated: rgba(31, 38, 48, 0.86);
+  --bg-glass-subtle: rgba(255, 255, 255, 0.055);
+  --border-glass: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #F1F5F9;
+  --text-secondary: #A1AAB8;
+  --text-muted: #788292;
+  --accent-mi: #FF6700;
+  --accent-mi-soft: rgba(255, 103, 0, 0.16);
+  --accent-ac: #0B6BCB;
+  --accent-ac-soft: rgba(11, 107, 203, 0.2);
+  --shadow-glass: 0 12px 36px rgba(0, 0, 0, 0.42);
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+/* Sleek flat HyperOS glass utility classes */
+.glass-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.glass-key {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 140ms ease,
+              border-color 140ms ease,
+              opacity 140ms ease;
+}
+
+.glass-key:active {
+  transform: scale(0.95);
+}
+
+.glass-key-unassigned {
+  background-color: var(--bg-glass-subtle);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 140ms ease,
+              color 140ms ease;
+}
+
+.glass-key-unassigned:active {
+  transform: scale(0.95);
+}
+
+/* Desktop subtle outer backdrop */
+.app-backdrop {
+  background:
+    radial-gradient(ellipse 65% 40% at 50% -10%, rgba(255, 103, 0, 0.08), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 85% 95%, rgba(11, 107, 203, 0.07), transparent 70%),
+    var(--bg-canvas);
+}
+
+/* Hide scrollbars on horizontal chip strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* IR LED flash animation (250ms pulse) */
+@keyframes ir-led-flash {
+  0% {
+    opacity: 0.35;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 103, 0, 0.7);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.22);
+    box-shadow: 0 0 14px 4px rgba(255, 103, 0, 0.85);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 103, 0, 0);
+  }
+}
+
+.animate-ir-flash {
+  animation: ir-led-flash 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Interactive Learn Modal Radar Ring */
+@keyframes radar-expand {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.radar-ring {
+  animation: radar-expand 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.radar-ring-delay-1 {
+  animation: radar-expand 2s cubic-bezier(0.16, 1, 0.3, 1) 0.65s infinite;
+}
+
+.radar-ring-delay-2 {
+  animation: radar-expand 2s cubic-bezier(0.16, 1, 0.3, 1) 1.3s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-ring,
+  .radar-ring-delay-1,
+  .radar-ring-delay-2,
+  .animate-ir-flash {
+    animation: none;
+  }
+}
+
+/* Safe area padding helper for notched phones */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top, 0px), 0.5rem);
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Mi IR Remote",
+  "description": "Offline-first mobile PWA universal remote for ESP8266 WiFi IR Blaster with HyperOS glass panels, IR signal learning, stateful AC control, and macro scenes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
