@@ -3,8 +3,16 @@
 A standalone WiFi Universal IR Blaster built on **ESP8266 (ESP-12F / NodeMCU / D1 mini)** paired with a **Mi IR Remote** Android/PWA controller app.
 
 - **Android APK (Cloud Built):** Download the latest release from [GitHub Releases](https://github.com/jaykushwaha108/IR-BLASTER/releases/latest)
-- **ESP8266 Firmware & KiCad Hardware:** [`esp8266/`](esp8266/)
-- **Mobile App Source (React + Capacitor):** [`src/`](src/) & [`android/`](android/)
+
+## Repository Structure
+
+```text
+IR-BLASTER/
+├── app/         # React + Vite + Capacitor Android mobile app
+├── firmware/    # ESP8266 PlatformIO firmware (HTTP API, IR send/recv, LittleFS)
+├── hardware/    # KiCad 8 schematic, PCB layout, PDF schematic & BOM
+└── .github/     # Cloud Android APK CI/CD workflow
+```
 
 ---
 
@@ -12,9 +20,9 @@ A standalone WiFi Universal IR Blaster built on **ESP8266 (ESP-12F / NodeMCU / D
 
 ```mermaid
 flowchart LR
-    Phone["Android App / Phone Browser"] -->|"WiFi AP: IR Blaster (192.168.4.1)"| ESP["ESP8266 (ESP-12F / NodeMCU)"]
+    Phone["Android App (app/)"] -->|"WiFi AP: IR Blaster (192.168.4.1)"| ESP["ESP8266 Firmware (firmware/)"]
     ESP -->|"HTTP REST API + CORS"| FS["LittleFS Flash (/c, /layout.json, /config.json)"]
-    ESP -->|"GPIO14 (D5) PWM 38kHz"| ULN["ULN2003A Driver"]
+    ESP -->|"GPIO14 (D5) PWM 38kHz"| ULN["ULN2003A Driver (hardware/)"]
     ULN -->|"7x 27R Resistors (5V)"| LEDS["7x TSAL6200 IR LEDs"]
     IRRX["TSOP38238 / VS1838B Receiver"] -->|"GPIO12 (D6)"| ESP
 ```
@@ -23,11 +31,11 @@ flowchart LR
 
 ## Hardware Schematic Diagram
 
-![IR Blaster Hardware Schematic](esp8266/hardware/ir_blaster_schematic.png)
+![IR Blaster Hardware Schematic](hardware/ir_blaster_schematic.png)
 
-- **KiCad 8 Project:** [`esp8266/hardware/ir_blaster.kicad_pro`](esp8266/hardware/ir_blaster.kicad_pro)
-- **Printable PDF Schematic:** [`esp8266/hardware/ir_blaster_schematic.pdf`](esp8266/hardware/ir_blaster_schematic.pdf)
-- **Bill of Materials (BOM):** [`esp8266/hardware/bom.csv`](esp8266/hardware/bom.csv)
+- **KiCad 8 Project:** [`hardware/ir_blaster.kicad_pro`](hardware/ir_blaster.kicad_pro)
+- **Printable PDF Schematic:** [`hardware/ir_blaster_schematic.pdf`](hardware/ir_blaster_schematic.pdf)
+- **Bill of Materials (BOM):** [`hardware/bom.csv`](hardware/bom.csv)
 
 ---
 
@@ -67,20 +75,20 @@ flowchart TD
 
 ---
 
-## Flashing the ESP8266 Firmware
+## Flashing the ESP8266 Firmware (`firmware/`)
 
-1. Open [`esp8266/`](esp8266/) in **VS Code + PlatformIO**.
+1. Open [`firmware/`](firmware/) in **VS Code + PlatformIO**.
 2. Put the board into flash mode (hold **FLASH**, tap **RESET**, release **FLASH**).
 3. Build & upload:
    ```bash
-   cd esp8266
+   cd firmware
    pio run -t upload
    ```
    *(Use `-e d1_mini` for Wemos/Lolin D1 mini; default environment is `esp12e`.)*
 
 ---
 
-## Using with the Android App
+## Android App (`app/`)
 
 1. Install `Mi-IR-Remote.apk` from [Releases](https://github.com/jaykushwaha108/IR-BLASTER/releases/latest).
 2. Power up the ESP8266 — it broadcasts standalone WiFi **`IR Blaster`** (default password: **`88888888`**).

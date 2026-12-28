@@ -4,13 +4,7 @@ on:
   push:
     branches: [ main, master ]
     paths:
-      - 'src/**'
-      - 'public/**'
-      - 'android/**'
-      - 'index.html'
-      - 'package.json'
-      - 'capacitor.config.ts'
-      - 'vite.config.ts'
+      - 'app/**'
   workflow_dispatch:
 
 permissions:
@@ -43,22 +37,24 @@ jobs:
           fi
 
       - name: Install dependencies & build web bundle
+        working-directory: app
         run: |
           npm install --legacy-peer-deps
           npm run lint
           npm run build
 
       - name: Sync Capacitor Android
+        working-directory: app
         run: npx cap sync android
 
       - name: Build Debug APK
-        working-directory: android
+        working-directory: app/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
       - name: Prepare APK artifact
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Mi-IR-Remote.apk
+        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk Mi-IR-Remote.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
