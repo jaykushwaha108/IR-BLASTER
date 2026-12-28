@@ -10,7 +10,7 @@ A standalone WiFi Universal IR Blaster built on **ESP8266 (ESP-12F / NodeMCU / D
   <img src="assets/apk_download_qr.png" alt="Scan to Download Mi-IR-Remote.apk" width="220" />
 </p>
 
-- **Direct Download (`v1.0.7`):** [Mi-IR-Remote.apk](https://github.com/jaykushwaha108/IR-BLASTER/releases/download/v1.0.7/Mi-IR-Remote.apk)
+- **Direct Download (`v1.0.8`):** [Mi-IR-Remote.apk](https://github.com/jaykushwaha108/IR-BLASTER/releases/download/v1.0.8/Mi-IR-Remote.apk)
 - **All Releases:** [GitHub Releases](https://github.com/jaykushwaha108/IR-BLASTER/releases)
 
 ## Repository Structure
@@ -102,7 +102,7 @@ flowchart TD
 
 1. Install `Mi-IR-Remote.apk` from [Releases](https://github.com/jaykushwaha108/IR-BLASTER/releases/latest).
 2. Power up the ESP8266 — it broadcasts standalone WiFi **`IR Blaster`** (default password: **`88888888`**).
-3. In the app, tap the **WiFi status pill** in the top header (`Disconnected` / `Connected`) to join **`IR Blaster`** directly from the app.
+3. In the app, tap the **WiFi icon** in the top header (or the connection status card below **All Remotes**) to join **`IR Blaster`** directly from the app.
 4. All learned IR codes (`/c/*`) and shared layouts (`/layout.json`) persist permanently in **ESP8266 LittleFS** flash memory across power loss.
 
 ---

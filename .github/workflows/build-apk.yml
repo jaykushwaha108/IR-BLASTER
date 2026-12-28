@@ -70,3 +70,21 @@ jobs:
           gh release create "$TAG" Mi-IR-Remote.apk \
             --title "Mi IR Remote $TAG" \
             --notes "Cloud-built Android APK from commit ${{ github.sha }}"
+
+      - name: Update README QR Code for Latest Release
+        env:
+          TAG: "v1.0.${{ github.run_number }}"
+          APK_URL: "https://github.com/${{ github.repository }}/releases/download/v1.0.${{ github.run_number }}/Mi-IR-Remote.apk"
+        run: |
+          mkdir -p /tmp/qrgen assets
+          npm --prefix /tmp/qrgen install --no-save qrcode
+          node -e "const QR=require('/tmp/qrgen/node_modules/qrcode'); QR.toFile('assets/apk_download_qr.png', process.env.APK_URL, {width: 420, margin: 2}).catch((e)=>{console.error(e);process.exit(1);});"
+          sed -i -E "s|- \*\*Direct Download \([^)]+\):\*\* \[Mi-IR-Remote\.apk\]\([^)]+\)|- **Direct Download (\`${TAG}\`):** [Mi-IR-Remote.apk](${APK_URL})|" README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/apk_download_qr.png README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update APK download QR for ${TAG} [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
