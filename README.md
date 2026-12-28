@@ -4,6 +4,15 @@ A standalone WiFi Universal IR Blaster built on **ESP8266 (ESP-12F / NodeMCU / D
 
 - **Android APK (Cloud Built):** Download the latest release from [GitHub Releases](https://github.com/jaykushwaha108/IR-BLASTER/releases/latest)
 
+## Download Android App (Scan QR Code)
+
+<p align="center">
+  <img src="assets/apk_download_qr.png" alt="Scan to Download Mi-IR-Remote.apk" width="220" />
+</p>
+
+- **Direct Download (`v1.0.7`):** [Mi-IR-Remote.apk](https://github.com/jaykushwaha108/IR-BLASTER/releases/download/v1.0.7/Mi-IR-Remote.apk)
+- **All Releases:** [GitHub Releases](https://github.com/jaykushwaha108/IR-BLASTER/releases)
+
 ## Repository Structure
 
 ```text
@@ -11,6 +20,7 @@ IR-BLASTER/
 ├── app/         # React + Vite + Capacitor Android mobile app
 ├── firmware/    # ESP8266 PlatformIO firmware (HTTP API, IR send/recv, LittleFS)
 ├── hardware/    # KiCad 8 schematic, PCB layout, PDF schematic & BOM
+├── assets/      # Documentation assets (APK download QR code)
 └── .github/     # Cloud Android APK CI/CD workflow
 ```
 
