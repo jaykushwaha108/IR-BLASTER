@@ -10,7 +10,7 @@ interface ModalShellProps {
 }
 
 const ModalShell: React.FC<ModalShellProps> = ({ title, onClose, children }) => (
-  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3">
+  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-3">
     <div className="glass-panel w-full max-w-[420px] rounded-3xl p-5 bg-[var(--bg-surface-solid)] space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>

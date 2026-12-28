@@ -2,10 +2,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F2F4F8;
-  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-canvas: #F1F4F9;
+  --bg-surface: #FFFFFF;
   --bg-surface-solid: #FFFFFF;
-  --bg-elevated: rgba(255, 255, 255, 0.92);
+  --bg-elevated: #F8FAFC;
   --bg-glass-subtle: rgba(15, 23, 42, 0.045);
   --border-glass: rgba(15, 23, 42, 0.09);
   --border-strong: rgba(15, 23, 42, 0.16);
@@ -16,18 +16,19 @@
   --accent-mi-soft: rgba(255, 103, 0, 0.12);
   --accent-ac: #0B6BCB;
   --accent-ac-soft: rgba(11, 107, 203, 0.12);
-  --shadow-glass: 0 8px 30px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --shadow-key: 0 1px 3px rgba(15, 23, 42, 0.06);
   color-scheme: light;
 }
 
 .dark {
-  --bg-canvas: #0D1015;
-  --bg-surface: rgba(22, 27, 34, 0.72);
-  --bg-surface-solid: #161B22;
-  --bg-elevated: rgba(31, 38, 48, 0.86);
+  --bg-canvas: #0B0E14;
+  --bg-surface: #141922;
+  --bg-surface-solid: #141922;
+  --bg-elevated: #1D2430;
   --bg-glass-subtle: rgba(255, 255, 255, 0.055);
-  --border-glass: rgba(255, 255, 255, 0.085);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-glass: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
   --text-primary: #F1F5F9;
   --text-secondary: #A1AAB8;
   --text-muted: #788292;
@@ -35,7 +36,8 @@
   --accent-mi-soft: rgba(255, 103, 0, 0.16);
   --accent-ac: #0B6BCB;
   --accent-ac-soft: rgba(11, 107, 203, 0.2);
-  --shadow-glass: 0 12px 36px rgba(0, 0, 0, 0.42);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.26);
+  --shadow-key: 0 2px 6px rgba(0, 0, 0, 0.28);
   color-scheme: dark;
 }
 
@@ -63,51 +65,53 @@
   input,
   textarea {
     font-family: inherit;
+    touch-action: manipulation;
   }
 }
 
-/* Sleek flat HyperOS glass utility classes */
+/* Smooth 60fps HyperOS solid layered surfaces (no GPU-heavy backdrop blur) */
 .glass-panel {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-glass);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-card);
 }
 
 .glass-key {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
-              background-color 140ms ease,
-              border-color 140ms ease,
-              opacity 140ms ease;
+  box-shadow: var(--shadow-key);
+  transition: transform 90ms cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
 }
 
 .glass-key:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
 .glass-key-unassigned {
   background-color: var(--bg-glass-subtle);
   border: 1px dashed var(--border-strong);
   color: var(--text-muted);
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 140ms ease,
-              color 140ms ease;
+  transition: transform 90ms cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
 }
 
 .glass-key-unassigned:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
 /* Desktop subtle outer backdrop */
 .app-backdrop {
-  background:
-    radial-gradient(ellipse 65% 40% at 50% -10%, rgba(255, 103, 0, 0.08), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 85% 95%, rgba(11, 107, 203, 0.07), transparent 70%),
-    var(--bg-canvas);
+  background-color: var(--bg-canvas);
+}
+
+@media (min-width: 640px) {
+  .app-backdrop {
+    background:
+      radial-gradient(ellipse 65% 40% at 50% -10%, rgba(255, 103, 0, 0.07), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 85% 95%, rgba(11, 107, 203, 0.06), transparent 70%),
+      var(--bg-canvas);
+  }
 }
 
 /* Hide scrollbars on horizontal chip strips */
@@ -122,24 +126,24 @@
 /* IR LED flash animation (250ms pulse) */
 @keyframes ir-led-flash {
   0% {
-    opacity: 0.35;
+    opacity: 0.4;
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(255, 103, 0, 0.7);
   }
-  25% {
+  30% {
     opacity: 1;
-    transform: scale(1.22);
-    box-shadow: 0 0 14px 4px rgba(255, 103, 0, 0.85);
+    transform: scale(1.25);
+    box-shadow: 0 0 12px 3px rgba(255, 103, 0, 0.85);
   }
   100% {
-    opacity: 0.35;
+    opacity: 0.4;
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(255, 103, 0, 0);
   }
 }
 
 .animate-ir-flash {
-  animation: ir-led-flash 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ir-led-flash 250ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 /* Interactive Learn Modal Radar Ring */
@@ -155,15 +159,15 @@
 }
 
 .radar-ring {
-  animation: radar-expand 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: radar-expand 2s ease-out infinite;
 }
 
 .radar-ring-delay-1 {
-  animation: radar-expand 2s cubic-bezier(0.16, 1, 0.3, 1) 0.65s infinite;
+  animation: radar-expand 2s ease-out 0.65s infinite;
 }
 
 .radar-ring-delay-2 {
-  animation: radar-expand 2s cubic-bezier(0.16, 1, 0.3, 1) 1.3s infinite;
+  animation: radar-expand 2s ease-out 1.3s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -181,5 +185,5 @@
 }
 
 .pt-safe {
-  padding-top: max(env(safe-area-inset-top, 0px), 0.5rem);
+  padding-top: max(env(safe-area-inset-top, 0px), 0.45rem);
 }

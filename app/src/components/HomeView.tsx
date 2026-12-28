@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MoreVertical, Pencil, Plus, Power, Radio, Trash2, FolderInput, ExternalLink } from 'lucide-react';
+import { MoreVertical, Pencil, Plus, Power, Radio, Trash2, ExternalLink } from 'lucide-react';
 import { ApplianceType, RemoteDevice } from '../types';
 import { APPLIANCE_CATALOG } from '../lib/presets';
 import { ApplianceIcon } from './ApplianceIcon';
@@ -201,13 +201,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenRemote(remote)}
-                    className="text-left mt-3 focus:outline-none"
+                    className="text-left mt-3 w-full focus:outline-none"
                   >
                     <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
                       {remote.n}
                     </div>
-                    <div className="text-xs text-[var(--text-muted)] mt-0.5 truncate tabular-nums">
-                      {remote.rm} · {mappedCount}/{remote.b.length} learned
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate tabular-nums">
+                      {remote.rm} · {mappedCount}/{remote.b.length} ready
+                    </div>
+                    <div className="mt-2 h-1 w-full rounded-full bg-[var(--bg-glass-subtle)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          remote.t === 'ac' ? 'bg-[#0B6BCB]' : 'bg-[#FF6700]'
+                        }`}
+                        style={{
+                          width: `${remote.b.length > 0 ? Math.round((mappedCount / remote.b.length) * 100) : 0}%`,
+                        }}
+                      />
                     </div>
                   </button>
 
@@ -240,18 +250,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           className="w-full min-h-[42px] px-3.5 flex items-center gap-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-glass-subtle)]"
                         >
                           <Pencil className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                          Rename &amp; Room
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            onRenameRemote(remote);
-                          }}
-                          className="w-full min-h-[42px] px-3.5 flex items-center gap-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-glass-subtle)]"
-                        >
-                          <FolderInput className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                          Move Room
+                          Edit Name &amp; Room
                         </button>
                         <div className="my-1 border-t border-[var(--border-glass)]" />
                         <button

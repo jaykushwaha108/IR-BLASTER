@@ -36,8 +36,13 @@ export const LearnModal: React.FC<LearnModalProps> = ({
   const baselineSeqRef = useRef<number | null>(null);
   const activeRef = useRef(true);
   const attemptRef = useRef(0);
+  const cleanupTimerRef = useRef<(() => void) | null>(null);
 
   const startListening = useCallback(() => {
+    if (cleanupTimerRef.current) {
+      cleanupTimerRef.current();
+      cleanupTimerRef.current = null;
+    }
     attemptRef.current += 1;
     const myAttempt = attemptRef.current;
     baselineSeqRef.current = null;
@@ -61,6 +66,7 @@ export const LearnModal: React.FC<LearnModalProps> = ({
       });
     }, 1000);
 
+    let pollTimer = 0;
     const poll = async () => {
       if (!activeRef.current || attemptRef.current !== myAttempt) return;
       try {
@@ -86,22 +92,27 @@ export const LearnModal: React.FC<LearnModalProps> = ({
       }
     };
 
-    let pollTimer = window.setTimeout(() => {
+    pollTimer = window.setTimeout(() => {
       void poll();
     }, 150);
 
-    return () => {
+    const stop = () => {
       window.clearInterval(countdown);
       window.clearTimeout(pollTimer);
     };
+    cleanupTimerRef.current = stop;
+    return stop;
   }, [demoMode, onPollLast]);
 
   useEffect(() => {
     activeRef.current = true;
-    const cleanup = startListening();
+    startListening();
     return () => {
       activeRef.current = false;
-      cleanup();
+      if (cleanupTimerRef.current) {
+        cleanupTimerRef.current();
+        cleanupTimerRef.current = null;
+      }
     };
   }, [startListening]);
 
@@ -131,7 +142,7 @@ export const LearnModal: React.FC<LearnModalProps> = ({
   const code = captured?.code;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-3">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-3">
       <div className="glass-panel w-full max-w-[420px] rounded-3xl p-5 bg-[var(--bg-surface-solid)] space-y-5">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">

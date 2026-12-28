@@ -128,6 +128,8 @@ export default function App() {
   // Toasts
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastIdRef = useRef(1);
+  const syncInFlightRef = useRef(false);
+  const lastSyncAtRef = useRef(0);
 
   // Modal states
   const [learnTarget, setLearnTarget] = useState<RemoteButton | null>(null);
@@ -219,6 +221,10 @@ export default function App() {
       const showToast = Boolean(options?.showToast);
       const forcePull = Boolean(options?.forcePull);
 
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      lastSyncAtRef.current = Date.now();
+
       if (showToast) {
         setSyncing(true);
       } else {
@@ -285,6 +291,7 @@ export default function App() {
           }
         }
       } finally {
+        syncInFlightRef.current = false;
         setChecking(false);
         setSyncing(false);
       }
@@ -337,7 +344,11 @@ export default function App() {
 
   useEffect(() => {
     const onResume = () => {
-      if (document.visibilityState === 'visible' && !demoMode) {
+      if (
+        document.visibilityState === 'visible' &&
+        !demoMode &&
+        Date.now() - lastSyncAtRef.current > 4000
+      ) {
         void syncWithDevice({ baseUrl, demoMode: false });
       }
     };

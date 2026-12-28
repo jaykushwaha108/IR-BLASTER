@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowUpDown,
@@ -70,7 +70,17 @@ export const ACView: React.FC<ACViewProps> = ({
   onReloadVendors,
 }) => {
   const clampedTemp = Math.min(MAX_TEMP, Math.max(MIN_TEMP, acState.Temp));
-  const ratio = (clampedTemp - MIN_TEMP) / (MAX_TEMP - MIN_TEMP);
+  const [draftTemp, setDraftTemp] = useState<number>(clampedTemp);
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    if (!dragging) {
+      setDraftTemp(clampedTemp);
+    }
+  }, [clampedTemp, dragging]);
+
+  const displayTemp = dragging ? draftTemp : clampedTemp;
+  const ratio = (displayTemp - MIN_TEMP) / (MAX_TEMP - MIN_TEMP);
   const startAngle = -125;
   const endAngle = 125;
   const valueAngle = startAngle + ratio * (endAngle - startAngle);
@@ -88,7 +98,16 @@ export const ACView: React.FC<ACViewProps> = ({
   const stepTemp = (delta: number) => {
     const next = Math.min(MAX_TEMP, Math.max(MIN_TEMP, clampedTemp + delta));
     if (next !== clampedTemp) {
+      setDraftTemp(next);
       onUpdate({ Temp: next, Power: true });
+    }
+  };
+
+  const commitSliderTemp = () => {
+    if (!dragging) return;
+    setDragging(false);
+    if (draftTemp !== clampedTemp) {
+      onUpdate({ Temp: draftTemp, Power: true });
     }
   };
 
@@ -202,7 +221,7 @@ export const ACView: React.FC<ACViewProps> = ({
 
           <div className="absolute inset-0 flex flex-col items-center justify-center pt-5">
             <div className="text-[54px] font-semibold leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
-              {acState.Celsius ? clampedTemp : Math.round((clampedTemp * 9) / 5 + 32)}
+              {acState.Celsius ? displayTemp : Math.round((displayTemp * 9) / 5 + 32)}
               <span className="text-2xl font-normal text-[var(--text-muted)] align-top ml-0.5">
                 °
               </span>
@@ -230,8 +249,15 @@ export const ACView: React.FC<ACViewProps> = ({
               type="range"
               min={MIN_TEMP}
               max={MAX_TEMP}
-              value={clampedTemp}
-              onChange={(e) => onUpdate({ Temp: Number(e.target.value), Power: true })}
+              value={displayTemp}
+              onPointerDown={() => setDragging(true)}
+              onChange={(e) => {
+                setDragging(true);
+                setDraftTemp(Number(e.target.value));
+              }}
+              onPointerUp={commitSliderTemp}
+              onTouchEnd={commitSliderTemp}
+              onKeyUp={commitSliderTemp}
               aria-label="Temperature slider"
               className="w-full accent-[#0B6BCB] cursor-pointer"
             />

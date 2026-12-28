@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Grid3x3,
   Home,
   LogIn,
   Menu,
@@ -54,7 +55,7 @@ interface TactileKeyProps {
   children?: React.ReactNode;
 }
 
-const TactileKey: React.FC<TactileKeyProps> = ({
+const TactileKey: React.FC<TactileKeyProps> = React.memo(({
   btn,
   learned,
   editMode,
@@ -124,7 +125,7 @@ const TactileKey: React.FC<TactileKeyProps> = ({
       )}
     </button>
   );
-};
+});
 
 export const RemoteView: React.FC<RemoteViewProps> = ({
   remote,
@@ -141,6 +142,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
   onOpenACAuto,
 }) => {
   const [editMode, setEditMode] = useState(false);
+  const [showNumpad, setShowNumpad] = useState(false);
 
   const handleTap = useCallback(
     (btn: RemoteButton) => {
@@ -250,23 +252,35 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
 
       {/* Sleek Flagship HyperOS Glass Remote Body */}
       <div className="glass-panel rounded-[34px] px-4 py-5 space-y-4">
-        {/* Top IR Blaster Diode Strip */}
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <span
-              key={irFlashKey}
-              aria-label="IR Emitter LED"
-              className={`w-2.5 h-2.5 rounded-full bg-[#FF6700] ${
-                irFlashKey > 0 ? 'animate-ir-flash' : 'opacity-40'
-              }`}
-            />
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">
-              IR Emitter
+        {/* Top IR Blaster Diode Strip & Learned Progress */}
+        <div className="space-y-2 px-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span
+                key={irFlashKey}
+                aria-label="IR Emitter LED"
+                className={`w-2.5 h-2.5 rounded-full bg-[#FF6700] ${
+                  irFlashKey > 0 ? 'animate-ir-flash' : 'opacity-40'
+                }`}
+              />
+              <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                {editMode ? 'Edit Mode' : 'IR Ready'}
+              </span>
+            </div>
+            <span className="text-[11px] text-[var(--text-muted)]">
+              {editMode ? 'Tap key to rename or delete' : 'Tap grey key to learn · Hold to edit'}
             </span>
           </div>
-          <span className="text-[11px] text-[var(--text-muted)]">
-            {editMode ? 'Tap button to edit' : 'Hold key for options'}
-          </span>
+          <div className="h-1 w-full rounded-full bg-[var(--bg-glass-subtle)] overflow-hidden">
+            <div
+              className={`h-full rounded-full ${
+                remote.t === 'ac' ? 'bg-[#0B6BCB]' : 'bg-[#FF6700]'
+              }`}
+              style={{
+                width: `${remote.b.length > 0 ? Math.round((learnedCount / remote.b.length) * 100) : 0}%`,
+              }}
+            />
+          </div>
         </div>
 
         {/* AC Quick Jump for AC remotes */}
@@ -412,39 +426,6 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                 ) : (
                   <div />
                 )}
-              </div>
-            )}
-
-            {/* FULL ALWAYS-VISIBLE 0-9 NUMBER PAD */}
-            {nums.length > 0 && (
-              <div className="rounded-3xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
-                <div className="grid grid-cols-3 gap-2">
-                  {oneToNine.map((btn) => (
-                    <TactileKey
-                      key={btn.k}
-                      btn={btn}
-                      learned={learnedKeys.has(btn.k)}
-                      editMode={editMode}
-                      onTap={handleTap}
-                      onLongPress={onLongPressKey}
-                      className="h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
-                    >
-                      <span>{btn.l}</span>
-                    </TactileKey>
-                  ))}
-                  {zeroBtn && (
-                    <TactileKey
-                      btn={zeroBtn}
-                      learned={learnedKeys.has(zeroBtn.k)}
-                      editMode={editMode}
-                      onTap={handleTap}
-                      onLongPress={onLongPressKey}
-                      className="col-start-2 h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
-                    >
-                      <span>0</span>
-                    </TactileKey>
-                  )}
-                </div>
               </div>
             )}
 
@@ -734,6 +715,55 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                   )}
                 </div>
               )
+            )}
+
+            {/* Collapsible 0-9 Number Pad (Keeps D-Pad & Rockers visible without scrolling) */}
+            {nums.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowNumpad((v) => !v)}
+                  className={`w-full min-h-[44px] rounded-2xl border text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98] ${
+                    showNumpad
+                      ? 'bg-[#FF6700]/12 border-[#FF6700]/35 text-[#FF6700]'
+                      : 'bg-[var(--bg-glass-subtle)] border-[var(--border-glass)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <Grid3x3 className="w-4 h-4" />
+                  {showNumpad ? 'Hide Number Pad' : 'Show Number Pad (0–9)'}
+                </button>
+                {showNumpad && (
+                  <div className="rounded-3xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
+                    <div className="grid grid-cols-3 gap-2">
+                      {oneToNine.map((btn) => (
+                        <TactileKey
+                          key={btn.k}
+                          btn={btn}
+                          learned={learnedKeys.has(btn.k)}
+                          editMode={editMode}
+                          onTap={handleTap}
+                          onLongPress={onLongPressKey}
+                          className="h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
+                        >
+                          <span>{btn.l}</span>
+                        </TactileKey>
+                      ))}
+                      {zeroBtn && (
+                        <TactileKey
+                          btn={zeroBtn}
+                          learned={learnedKeys.has(zeroBtn.k)}
+                          editMode={editMode}
+                          onTap={handleTap}
+                          onLongPress={onLongPressKey}
+                          className="col-start-2 h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
+                        >
+                          <span>0</span>
+                        </TactileKey>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Extra Preset / Custom Buttons Grid */}

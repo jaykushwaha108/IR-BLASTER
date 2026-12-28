@@ -255,7 +255,7 @@ export const ScenesView: React.FC<ScenesViewProps> = ({
 
       {/* Scene Editor Sheet */}
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-3">
           <div className="glass-panel w-full max-w-[440px] max-h-[88vh] flex flex-col rounded-3xl overflow-hidden bg-[var(--bg-surface-solid)]">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-glass)]">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
