@@ -3,6 +3,14 @@ name: Build Android APK
 on:
   push:
     branches: [ main, master ]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'android/**'
+      - 'index.html'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - 'vite.config.ts'
   workflow_dispatch:
 
 permissions:
