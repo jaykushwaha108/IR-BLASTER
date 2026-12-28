@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Grid3x3,
   Home,
   LogIn,
   Menu,
@@ -142,7 +141,6 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
   onOpenACAuto,
 }) => {
   const [editMode, setEditMode] = useState(false);
-  const [showNumpad, setShowNumpad] = useState(false);
 
   const handleTap = useCallback(
     (btn: RemoteButton) => {
@@ -717,52 +715,36 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
               )
             )}
 
-            {/* Collapsible 0-9 Number Pad (Keeps D-Pad & Rockers visible without scrolling) */}
+            {/* 0-9 Number Pad (Always visible directly below Rockers) */}
             {nums.length > 0 && (
-              <div className="space-y-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowNumpad((v) => !v)}
-                  className={`w-full min-h-[44px] rounded-2xl border text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98] ${
-                    showNumpad
-                      ? 'bg-[#FF6700]/12 border-[#FF6700]/35 text-[#FF6700]'
-                      : 'bg-[var(--bg-glass-subtle)] border-[var(--border-glass)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  <Grid3x3 className="w-4 h-4" />
-                  {showNumpad ? 'Hide Number Pad' : 'Show Number Pad (0–9)'}
-                </button>
-                {showNumpad && (
-                  <div className="rounded-3xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
-                    <div className="grid grid-cols-3 gap-2">
-                      {oneToNine.map((btn) => (
-                        <TactileKey
-                          key={btn.k}
-                          btn={btn}
-                          learned={learnedKeys.has(btn.k)}
-                          editMode={editMode}
-                          onTap={handleTap}
-                          onLongPress={onLongPressKey}
-                          className="h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
-                        >
-                          <span>{btn.l}</span>
-                        </TactileKey>
-                      ))}
-                      {zeroBtn && (
-                        <TactileKey
-                          btn={zeroBtn}
-                          learned={learnedKeys.has(zeroBtn.k)}
-                          editMode={editMode}
-                          onTap={handleTap}
-                          onLongPress={onLongPressKey}
-                          className="col-start-2 h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
-                        >
-                          <span>0</span>
-                        </TactileKey>
-                      )}
-                    </div>
-                  </div>
-                )}
+              <div className="rounded-3xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
+                <div className="grid grid-cols-3 gap-2">
+                  {oneToNine.map((btn) => (
+                    <TactileKey
+                      key={btn.k}
+                      btn={btn}
+                      learned={learnedKeys.has(btn.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
+                    >
+                      <span>{btn.l}</span>
+                    </TactileKey>
+                  ))}
+                  {zeroBtn && (
+                    <TactileKey
+                      btn={zeroBtn}
+                      learned={learnedKeys.has(zeroBtn.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="col-start-2 h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
+                    >
+                      <span>0</span>
+                    </TactileKey>
+                  )}
+                </div>
               </div>
             )}
 
