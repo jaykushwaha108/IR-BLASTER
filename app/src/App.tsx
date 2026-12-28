@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Moon, RefreshCw, Sun, Wifi, WifiOff, X } from 'lucide-react';
+import { Moon, Sun, Wifi, WifiOff } from 'lucide-react';
 import {
   ACState,
   ApplianceType,
@@ -9,7 +9,6 @@ import {
   RemoteButton,
   RemoteDevice,
   STORAGE_KEYS,
-  SceneItem,
   TabId,
   ThemeMode,
   ToastItem,
@@ -43,7 +42,6 @@ import { BottomNav } from './components/BottomNav';
 import { HomeView } from './components/HomeView';
 import { RemoteView } from './components/RemoteView';
 import { ACView } from './components/ACView';
-import { ScenesView } from './components/ScenesView';
 import { SettingsView } from './components/SettingsView';
 import { LearnModal } from './components/LearnModal';
 import {
@@ -106,7 +104,6 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [checking, setChecking] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
   const [status, setStatus] = useState<ESPStatus | null>(null);
 
   const [layout, setLayout] = useState<LayoutData>(() => loadCachedLayout());
@@ -116,11 +113,6 @@ export default function App() {
   const [acState, setAcState] = useState<ACState>(loadInitialACState);
   const [vendors, setVendors] = useState<string[]>(DEMO_AC_VENDORS);
   const [loadingVendors, setLoadingVendors] = useState(false);
-
-  // Scene runner state
-  const [runningSceneId, setRunningSceneId] = useState<string | null>(null);
-  const [runningStepIndex, setRunningStepIndex] = useState<number>(-1);
-  const sceneAbortRef = useRef(false);
 
   // IR emitter LED flash counter
   const [irFlashKey, setIrFlashKey] = useState(0);
@@ -235,7 +227,6 @@ export default function App() {
         const st = await getStatus(opts);
         setStatus(st);
         setConnected(true);
-        setBannerDismissed(false);
 
         // Fetch layout first, then codes sequentially to keep ESP8266 RAM spikes minimal
         let pulledLayout: LayoutData | null = null;
@@ -399,7 +390,6 @@ export default function App() {
       } catch {
         // Ignore
       }
-      setBannerDismissed(false);
       notify(enabled ? 'Demo Mode enabled' : 'Switched to Live IR BLASTER', 'info');
     },
     [notify]
@@ -498,10 +488,6 @@ export default function App() {
     const next: LayoutData = {
       ...layout,
       remotes: layout.remotes.filter((r) => r.id !== target.id),
-      scenes: layout.scenes.map((sc) => ({
-        ...sc,
-        s: sc.s.filter((st) => !target.b.some((b) => b.k === st.k)),
-      })),
     };
 
     if (openRemoteId === target.id) setOpenRemoteId(null);
@@ -652,70 +638,6 @@ export default function App() {
     [acState, notify, sendAC]
   );
 
-  const handleSaveScene = useCallback(
-    async (scene: SceneItem): Promise<boolean> => {
-      const exists = layout.scenes.some((s) => s.id === scene.id);
-      const next: LayoutData = {
-        ...layout,
-        scenes: exists
-          ? layout.scenes.map((s) => (s.id === scene.id ? scene : s))
-          : [...layout.scenes, scene],
-      };
-      return persistLayout(next, exists ? 'Scene updated' : 'Scene created');
-    },
-    [layout, persistLayout]
-  );
-
-  const handleDeleteScene = useCallback(
-    (sceneId: string) => {
-      const next: LayoutData = {
-        ...layout,
-        scenes: layout.scenes.filter((s) => s.id !== sceneId),
-      };
-      void persistLayout(next, 'Scene deleted');
-    },
-    [layout, persistLayout]
-  );
-
-  const handleRunScene = useCallback(
-    async (scene: SceneItem) => {
-      if (scene.s.length === 0) return;
-      sceneAbortRef.current = false;
-      setRunningSceneId(scene.id);
-      for (let i = 0; i < scene.s.length; i++) {
-        if (sceneAbortRef.current) break;
-        setRunningStepIndex(i);
-        const step = scene.s[i];
-        flashIR();
-        try {
-          await pressButton(apiOpts(), step.k);
-        } catch (err) {
-          handleApiError(err);
-          break;
-        }
-        if (i < scene.s.length - 1 && step.d > 0 && !sceneAbortRef.current) {
-          await new Promise<void>((resolve) => {
-            const t = window.setTimeout(resolve, step.d);
-            const checker = window.setInterval(() => {
-              if (sceneAbortRef.current) {
-                window.clearTimeout(t);
-                window.clearInterval(checker);
-                resolve();
-              }
-            }, 80);
-            window.setTimeout(() => window.clearInterval(checker), step.d + 100);
-          });
-        }
-      }
-      setRunningSceneId(null);
-      setRunningStepIndex(-1);
-      if (!sceneAbortRef.current) {
-        notify(`Finished "${scene.n}"`, 'success');
-      }
-    },
-    [apiOpts, flashIR, handleApiError, notify]
-  );
-
   const handleImportBackup = useCallback(
     async (importedLayout: LayoutData, importedAC?: ACState): Promise<boolean> => {
       const ok = await persistLayout(importedLayout, 'Backup imported');
@@ -793,22 +715,18 @@ export default function App() {
   const headerTitle =
     activeTab === 'remotes'
       ? openRemote
-        ? 'Remote'
+        ? openRemote.n
         : 'Mi IR Remote'
       : activeTab === 'ac'
       ? 'AC Auto'
-      : activeTab === 'scenes'
-      ? 'Scenes'
       : 'Settings';
-
-  const showOfflineBanner = !demoMode && !connected && !checking && !bannerDismissed;
 
   return (
     <div className="app-backdrop min-h-screen w-full flex justify-center">
       {/* Max-width 480px centered phone shell on desktop, full-bleed on phones */}
       <div className="relative w-full max-w-[480px] min-h-screen flex flex-col bg-[var(--bg-canvas)] sm:border-x sm:border-[var(--border-glass)]">
-        {/* Top App Bar with one-tap Sync button */}
-        <header className="glass-panel sticky top-0 z-30 border-t-0 border-x-0 px-4 h-14 flex items-center justify-between gap-2 pt-safe">
+        {/* Clean Minimal Top Header */}
+        <header className="glass-panel sticky top-0 z-30 border-t-0 border-x-0 px-4 pb-2.5 flex items-center justify-between gap-2 pt-safe">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               key={irFlashKey}
@@ -817,99 +735,50 @@ export default function App() {
                 irFlashKey > 0
                   ? 'animate-ir-flash'
                   : demoMode
-                  ? 'opacity-80'
+                  ? 'opacity-85'
                   : connected
-                  ? 'opacity-95'
-                  : 'opacity-25'
+                  ? 'opacity-95 shadow-[0_0_8px_rgba(255,103,0,0.6)]'
+                  : 'opacity-30'
               }`}
             />
-            <span className="text-base font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
+            <span className="text-[17px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
               {headerTitle}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setWifiModalOpen(true)}
-              aria-label="ESP WiFi connection status"
+              aria-label="ESP8266 WiFi settings"
               title="Tap to connect to ESP8266 WiFi"
-              className={`min-h-[36px] px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[11px] font-semibold active:scale-95 transition whitespace-nowrap ${
-                connected
-                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-500'
-                  : demoMode
-                  ? 'bg-amber-500/12 border-amber-500/30 text-amber-500'
-                  : 'bg-red-500/12 border-red-500/30 text-red-500'
-              }`}
+              className="relative min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center active:scale-95 transition hover:bg-[var(--bg-glass-subtle)]"
             >
-              {connected || demoMode ? (
-                <Wifi className="w-3.5 h-3.5 shrink-0" />
+              {connected ? (
+                <Wifi className="w-[19px] h-[19px] text-emerald-500" />
+              ) : demoMode ? (
+                <Wifi className="w-[19px] h-[19px] text-amber-500" />
               ) : (
-                <WifiOff className="w-3.5 h-3.5 shrink-0" />
+                <WifiOff className="w-[19px] h-[19px] text-[var(--text-muted)]" />
               )}
-              <span>{connected ? 'Connected' : demoMode ? 'Demo' : 'Disconnected'}</span>
-            </button>
-            <button
-              type="button"
-              disabled={syncing || checking}
-              onClick={() => void syncWithDevice(undefined, { showToast: true, forcePull: true })}
-              aria-label="Sync setup from ESP8266"
-              title="Sync saved remotes and learned codes from ESP8266"
-              className="min-h-[36px] min-w-[36px] px-2.5 rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] inline-flex items-center justify-center gap-1 text-xs font-semibold text-[var(--text-primary)] active:scale-95 disabled:opacity-50 whitespace-nowrap"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#FF6700] ${syncing || checking ? 'animate-spin' : ''}`} />
+              {!connected && !demoMode && (
+                <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-red-500" />
+              )}
             </button>
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95"
+              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-subtle)] active:scale-95 transition"
             >
               {theme === 'dark' ? (
-                <Sun className="w-[18px] h-[18px]" />
+                <Sun className="w-[19px] h-[19px]" />
               ) : (
-                <Moon className="w-[18px] h-[18px]" />
+                <Moon className="w-[19px] h-[19px]" />
               )}
             </button>
           </div>
         </header>
-
-        {/* Unreachable ESP8266 Banner */}
-        {showOfflineBanner && (
-          <div className="mx-4 mt-3 p-3 rounded-2xl glass-panel flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setWifiModalOpen(true)}
-              aria-label="Connect to ESP WiFi"
-              className="w-9 h-9 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center shrink-0 active:scale-95"
-            >
-              <WifiOff className="w-4 h-4" />
-            </button>
-            <div className="flex-1 min-w-0" onClick={() => setWifiModalOpen(true)}>
-              <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                ESP8266 Disconnected
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)] truncate">
-                Tap WiFi to connect &ldquo;IR Blaster&rdquo;
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setWifiModalOpen(true)}
-              className="min-h-[34px] px-3 rounded-xl bg-[#FF6700] text-white text-xs font-semibold whitespace-nowrap shrink-0 active:scale-95"
-            >
-              Connect
-            </button>
-            <button
-              type="button"
-              onClick={() => setBannerDismissed(true)}
-              aria-label="Dismiss banner"
-              className="min-h-[34px] min-w-[28px] flex items-center justify-center text-[var(--text-muted)]"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
 
         {/* Active Demo Mode subtle strip */}
         {demoMode && (
@@ -934,12 +803,18 @@ export default function App() {
               remotes={layout.remotes}
               rooms={layout.rooms}
               learnedKeys={learnedKeys}
+              connected={connected}
+              demoMode={demoMode}
+              syncing={syncing || checking}
+              deviceName={status?.name}
               onQuickAdd={handleQuickAdd}
               onOpenCustomBuilder={(room) => setCustomBuilderRoom(room)}
               onOpenRemote={(r) => setOpenRemoteId(r.id)}
               onQuickPower={handleQuickPower}
               onRenameRemote={(r) => setRenameTarget(r)}
               onDeleteRemote={(r) => setDeleteConfirmTarget(r)}
+              onOpenWifi={() => setWifiModalOpen(true)}
+              onSync={() => void syncWithDevice(undefined, { showToast: true, forcePull: true })}
               onOpenACAuto={() => setActiveTab('ac')}
             />
           )}
@@ -949,6 +824,7 @@ export default function App() {
               remote={openRemote}
               learnedKeys={learnedKeys}
               irFlashKey={irFlashKey}
+              acState={acState}
               onBack={() => setOpenRemoteId(null)}
               onPressKey={(btn) => void handlePressButton(btn)}
               onLearnKey={(btn) => setLearnTarget(btn)}
@@ -991,22 +867,6 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'scenes' && (
-            <ScenesView
-              scenes={layout.scenes}
-              remotes={layout.remotes}
-              learnedKeys={learnedKeys}
-              runningSceneId={runningSceneId}
-              runningStepIndex={runningStepIndex}
-              onRunScene={(sc) => void handleRunScene(sc)}
-              onStopScene={() => {
-                sceneAbortRef.current = true;
-              }}
-              onSaveScene={handleSaveScene}
-              onDeleteScene={handleDeleteScene}
-            />
-          )}
-
           {activeTab === 'settings' && (
             <SettingsView
               demoMode={demoMode}
@@ -1029,7 +889,7 @@ export default function App() {
           )}
         </main>
 
-        {/* Bottom 4-Tab Navigation */}
+        {/* Bottom 3-Tab Navigation */}
         <BottomNav
           activeTab={activeTab}
           onChange={(tab) => {

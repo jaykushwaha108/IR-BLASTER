@@ -9,7 +9,7 @@ export type ApplianceType =
   | 'soundbar'
   | 'custom';
 
-export type TabId = 'remotes' | 'ac' | 'scenes' | 'settings';
+export type TabId = 'remotes' | 'ac' | 'settings';
 
 export type ThemeMode = 'dark' | 'light';
 

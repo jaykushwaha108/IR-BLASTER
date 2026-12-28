@@ -15,16 +15,18 @@ import {
   Pencil,
   Plus,
   Power,
+  Snowflake,
   Trash2,
   Undo2,
   VolumeX,
 } from 'lucide-react';
-import { RemoteButton, RemoteDevice } from '../types';
+import { ACState, RemoteButton, RemoteDevice } from '../types';
 
 interface RemoteViewProps {
   remote: RemoteDevice;
   learnedKeys: Set<string>;
   irFlashKey: number;
+  acState?: ACState;
   onBack: () => void;
   onPressKey: (btn: RemoteButton) => void;
   onLearnKey: (btn: RemoteButton) => void;
@@ -37,10 +39,10 @@ interface RemoteViewProps {
 }
 
 const COLOR_BAR_STYLES: Record<string, string> = {
-  red: 'bg-red-500',
-  green: 'bg-emerald-500',
-  yellow: 'bg-amber-400',
-  blue: 'bg-blue-500',
+  red: 'bg-[#E53935] shadow-[0_2px_6px_rgba(229,57,53,0.4)]',
+  green: 'bg-[#2E7D32] shadow-[0_2px_6px_rgba(46,125,50,0.4)]',
+  yellow: 'bg-[#FBC02D] shadow-[0_2px_6px_rgba(251,192,45,0.4)]',
+  blue: 'bg-[#1E88E5] shadow-[0_2px_6px_rgba(30,136,229,0.4)]',
 };
 
 interface TactileKeyProps {
@@ -49,6 +51,7 @@ interface TactileKeyProps {
   editMode: boolean;
   className?: string;
   hideDot?: boolean;
+  variant?: 'default' | 'power' | 'ghost';
   onTap: (btn: RemoteButton) => void;
   onLongPress: (btn: RemoteButton) => void;
   children?: React.ReactNode;
@@ -60,6 +63,7 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
   editMode,
   className = '',
   hideDot = false,
+  variant = 'default',
   onTap,
   onLongPress,
   children,
@@ -91,9 +95,16 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
     onTap(btn);
   }, [btn, onTap]);
 
-  const stateClass = learned
-    ? 'glass-key text-[var(--text-primary)]'
-    : 'glass-key-unassigned hover:border-[#FF6700]/50';
+  const stateClass =
+    variant === 'ghost'
+      ? ''
+      : variant === 'power'
+      ? learned
+        ? 'hw-key-power-on'
+        : 'hw-key-power-dim'
+      : learned
+      ? 'hw-key'
+      : 'hw-key-dim';
 
   return (
     <button
@@ -109,7 +120,7 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
       aria-label={`${btn.l}${learned ? '' : ' (tap to learn)'}`}
       className={`relative select-none touch-manipulation flex items-center justify-center ${stateClass} ${className}`}
     >
-      {learned && !hideDot && btn.c !== 'pwr' && (
+      {learned && !hideDot && variant === 'default' && (
         <span
           aria-hidden="true"
           className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
@@ -118,7 +129,7 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
         />
       )}
       {children ?? (
-        <span className="text-[13px] font-medium leading-tight px-1.5 truncate">
+        <span className="text-[12px] font-semibold leading-tight px-1.5 truncate">
           {btn.l}
         </span>
       )}
@@ -130,6 +141,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
   remote,
   learnedKeys,
   irFlashKey,
+  acState,
   onBack,
   onPressKey,
   onLearnKey,
@@ -211,33 +223,36 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
   const learnedCount = remote.b.filter((b) => learnedKeys.has(b.k)).length;
   const zeroBtn = nums.find((b) => b.l === '0');
   const oneToNine = nums.filter((b) => b.l !== '0');
+  const isFanOrCooler = remote.t === 'fan' || remote.t === 'cooler';
+  const isAC = remote.t === 'ac';
+  const isLight = remote.t === 'light';
 
   return (
     <div className="px-3.5 pt-2 pb-24">
-      {/* Remote Header */}
-      <div className="flex items-center justify-between gap-2 mb-2.5">
+      {/* Compact Remote Header */}
+      <div className="flex items-center justify-between gap-2 mb-3">
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] min-w-[44px] -ml-1 rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-glass-subtle)] active:scale-95"
+          className="min-h-[40px] min-w-[40px] -ml-1 rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-glass-subtle)] active:scale-95"
           aria-label="Back to remotes"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
 
         <div className="text-center min-w-0 flex-1">
-          <h1 className="text-base font-semibold text-[var(--text-primary)] truncate">
+          <h1 className="text-[15px] font-semibold text-[var(--text-primary)] truncate">
             {remote.n}
           </h1>
           <p className="text-[11px] text-[var(--text-muted)] truncate tabular-nums">
-            {remote.rm} · {learnedCount}/{remote.b.length} learned
+            {remote.rm} · {learnedCount}/{remote.b.length} mapped
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setEditMode((e) => !e)}
-          className={`min-h-[40px] px-3 rounded-xl inline-flex items-center gap-1.5 text-xs font-semibold transition-colors active:scale-95 shrink-0 ${
+          className={`min-h-[36px] px-3 rounded-xl inline-flex items-center gap-1.5 text-xs font-semibold transition-colors active:scale-95 shrink-0 ${
             editMode
               ? 'bg-[#FF6700] text-white'
               : 'glass-panel text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -248,53 +263,43 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
         </button>
       </div>
 
-      {/* Sleek Flagship HyperOS Glass Remote Body */}
-      <div className="glass-panel rounded-[34px] px-4 py-5 space-y-4">
-        {/* Top IR Blaster Diode Strip & Learned Progress */}
-        <div className="space-y-2 px-1">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span
-                key={irFlashKey}
-                aria-label="IR Emitter LED"
-                className={`w-2.5 h-2.5 rounded-full bg-[#FF6700] ${
-                  irFlashKey > 0 ? 'animate-ir-flash' : 'opacity-40'
-                }`}
-              />
-              <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                {editMode ? 'Edit Mode' : 'IR Ready'}
-              </span>
-            </div>
-            <span className="text-[11px] text-[var(--text-muted)]">
-              {editMode ? 'Tap key to rename or delete' : 'Tap grey key to learn · Hold to edit'}
-            </span>
-          </div>
-          <div className="h-1 w-full rounded-full bg-[var(--bg-glass-subtle)] overflow-hidden">
-            <div
-              className={`h-full rounded-full ${
-                remote.t === 'ac' ? 'bg-[#0B6BCB]' : 'bg-[#FF6700]'
+      {/* Authentic Slim Physical Handheld Remote Chassis */}
+      <div className="remote-body max-w-[336px] mx-auto rounded-[42px] px-5 pt-4 pb-6 space-y-4">
+        {/* Top IR Emitter Window Notch */}
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="w-16 h-2.5 rounded-full bg-black/75 border border-white/10 flex items-center justify-center shadow-inner">
+            <span
+              key={irFlashKey}
+              aria-label="IR Emitter LED"
+              className={`w-2 h-2 rounded-full bg-[#FF2D55] ${
+                irFlashKey > 0 ? 'animate-ir-flash' : 'opacity-25'
               }`}
-              style={{
-                width: `${remote.b.length > 0 ? Math.round((learnedCount / remote.b.length) * 100) : 0}%`,
-              }}
             />
           </div>
+          <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[var(--text-muted)] opacity-80">
+            {remote.t === 'tv'
+              ? 'SMART TV'
+              : remote.t === 'stb'
+              ? 'SET-TOP BOX'
+              : remote.t === 'ac'
+              ? 'AIR CONDITIONER'
+              : remote.t === 'fan'
+              ? 'FAN REMOTE'
+              : remote.t === 'cooler'
+              ? 'AIR COOLER'
+              : remote.t === 'light'
+              ? 'LED CONTROLLER'
+              : remote.t === 'projector'
+              ? 'PROJECTOR'
+              : remote.t === 'soundbar'
+              ? 'AUDIO BAR'
+              : 'REMOTE'}
+          </span>
         </div>
-
-        {/* AC Quick Jump for AC remotes */}
-        {remote.t === 'ac' && !editMode && (
-          <button
-            type="button"
-            onClick={onOpenACAuto}
-            className="w-full min-h-[44px] rounded-2xl bg-[#0B6BCB]/15 text-[#0B6BCB] border border-[#0B6BCB]/25 text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98]"
-          >
-            Open Stateful AC Auto Controller
-          </button>
-        )}
 
         {/* EDIT MODE */}
         {editMode ? (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {remote.b.map((btn, idx) => {
               const isLearned = learnedKeys.has(btn.k);
               return (
@@ -332,7 +337,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       {btn.l}
                     </div>
                     <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                      {btn.k} · {isLearned ? 'learned' : 'unassigned'}
+                      {btn.k} · {isLearned ? 'learned' : 'empty'}
                     </div>
                   </button>
 
@@ -340,7 +345,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     type="button"
                     onClick={() => onEditButton(remote, btn)}
                     aria-label={`Edit ${btn.l}`}
-                    className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                    className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-secondary)]"
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
@@ -348,7 +353,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     type="button"
                     onClick={() => onDeleteButton(remote, btn)}
                     aria-label={`Delete ${btn.l}`}
-                    className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-red-500 hover:bg-red-500/10"
+                    className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-red-500"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -359,7 +364,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
             <button
               type="button"
               onClick={() => onAddButton(remote)}
-              className="w-full min-h-[48px] rounded-2xl border border-dashed border-[#FF6700]/60 text-[#FF6700] bg-[#FF6700]/8 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98]"
+              className="w-full min-h-[44px] rounded-2xl border border-dashed border-[#FF6700]/60 text-[#FF6700] bg-[#FF6700]/10 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98]"
             >
               <Plus className="w-4 h-4" />
               Add Button
@@ -367,69 +372,173 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Row 1: Power / Source / Mute */}
-            {(pwr || mute || input) && (
-              <div className="grid grid-cols-3 gap-3 items-center">
-                {pwr ? (
-                  <TactileKey
-                    btn={pwr}
-                    learned={learnedKeys.has(pwr.k)}
-                    editMode={editMode}
-                    onTap={handleTap}
-                    onLongPress={onLongPressKey}
-                    hideDot
-                    className={`h-[54px] rounded-2xl flex-col gap-0.5 ${
-                      learnedKeys.has(pwr.k)
-                        ? '!bg-[#FF6700] !border-[#FF6700] !text-white shadow-[0_6px_18px_rgba(255,103,0,0.32)]'
-                        : 'text-[#FF6700]'
-                    }`}
-                  >
-                    <Power className="w-5 h-5" />
-                    <span className="text-[10px] font-semibold tracking-wide">POWER</span>
-                  </TactileKey>
-                ) : (
-                  <div />
-                )}
-
-                {input ? (
-                  <TactileKey
-                    btn={input}
-                    learned={learnedKeys.has(input.k)}
-                    editMode={editMode}
-                    onTap={handleTap}
-                    onLongPress={onLongPressKey}
-                    className="h-[54px] rounded-2xl flex-col gap-0.5"
-                  >
-                    <LogIn className="w-[18px] h-[18px]" />
-                    <span className="text-[10px] font-semibold tracking-wide uppercase">
-                      {input.l}
-                    </span>
-                  </TactileKey>
-                ) : (
-                  <div />
-                )}
-
-                {mute ? (
-                  <TactileKey
-                    btn={mute}
-                    learned={learnedKeys.has(mute.k)}
-                    editMode={editMode}
-                    onTap={handleTap}
-                    onLongPress={onLongPressKey}
-                    className="h-[54px] rounded-2xl flex-col gap-0.5"
-                  >
-                    <VolumeX className="w-[18px] h-[18px]" />
-                    <span className="text-[10px] font-semibold tracking-wide">MUTE</span>
-                  </TactileKey>
-                ) : (
-                  <div />
-                )}
+            {/* Authentic Backlit LCD Screen for AC Remote */}
+            {isAC && (
+              <div className="hw-lcd rounded-2xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-bold tracking-wider uppercase opacity-80">
+                  <span className="inline-flex items-center gap-1">
+                    <Snowflake className="w-3 h-3" />
+                    {acState?.Mode || 'COOL'}
+                  </span>
+                  <span>FAN: {acState?.FanSpeed || 'AUTO'}</span>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <div className="text-[42px] font-semibold leading-none tracking-tight tabular-nums">
+                    {acState?.Temp ?? 24}
+                    <span className="text-xl font-normal align-top ml-0.5">°C</span>
+                  </div>
+                  <div className="text-right space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider opacity-85">
+                      {acState?.Power ? 'ON' : 'STANDBY'}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onOpenACAuto}
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/15 border border-current/25 active:scale-95"
+                    >
+                      Auto Panel →
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* STB RGBY Color Keys */}
+            {/* Top Power / Input / Mute Row */}
+            {(pwr || mute || input) && (
+              isFanOrCooler || isLight ? (
+                <div className="flex items-center justify-center gap-5 pt-1">
+                  {pwr && (
+                    <TactileKey
+                      btn={pwr}
+                      learned={learnedKeys.has(pwr.k)}
+                      editMode={editMode}
+                      variant="power"
+                      hideDot
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="w-16 h-16 rounded-full"
+                    >
+                      <Power className="w-7 h-7" />
+                    </TactileKey>
+                  )}
+                  {input && (
+                    <TactileKey
+                      btn={input}
+                      learned={learnedKeys.has(input.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="w-14 h-12 rounded-full flex-col gap-0.5"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      <span className="text-[9px] font-semibold uppercase">{input.l}</span>
+                    </TactileKey>
+                  )}
+                  {mute && (
+                    <TactileKey
+                      btn={mute}
+                      learned={learnedKeys.has(mute.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="w-14 h-12 rounded-full flex-col gap-0.5"
+                    >
+                      <VolumeX className="w-4 h-4" />
+                      <span className="text-[9px] font-semibold">MUTE</span>
+                    </TactileKey>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center justify-between px-1">
+                  {pwr ? (
+                    <TactileKey
+                      btn={pwr}
+                      learned={learnedKeys.has(pwr.k)}
+                      editMode={editMode}
+                      variant="power"
+                      hideDot
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="w-12 h-12 rounded-full"
+                    >
+                      <Power className="w-5 h-5" />
+                    </TactileKey>
+                  ) : (
+                    <div className="w-12" />
+                  )}
+
+                  {input ? (
+                    <TactileKey
+                      btn={input}
+                      learned={learnedKeys.has(input.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="h-10 px-4 rounded-full gap-1.5"
+                    >
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span className="text-[10px] font-bold tracking-wider uppercase">
+                        {input.l}
+                      </span>
+                    </TactileKey>
+                  ) : (
+                    <div />
+                  )}
+
+                  {mute ? (
+                    <TactileKey
+                      btn={mute}
+                      learned={learnedKeys.has(mute.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="w-12 h-12 rounded-full"
+                    >
+                      <VolumeX className="w-[18px] h-[18px]" />
+                    </TactileKey>
+                  ) : (
+                    <div className="w-12" />
+                  )}
+                </div>
+              )
+            )}
+
+            {/* 0-9 Number Pad (Real Physical Keypad Well — Directly Visible) */}
+            {nums.length > 0 && (
+              <div className="hw-well rounded-3xl p-2.5">
+                <div className="grid grid-cols-3 gap-2">
+                  {oneToNine.map((btn) => (
+                    <TactileKey
+                      key={btn.k}
+                      btn={btn}
+                      learned={learnedKeys.has(btn.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="h-10 rounded-xl text-[15px] font-bold tabular-nums"
+                    >
+                      <span>{btn.l}</span>
+                    </TactileKey>
+                  ))}
+                  {zeroBtn && (
+                    <TactileKey
+                      btn={zeroBtn}
+                      learned={learnedKeys.has(zeroBtn.k)}
+                      editMode={editMode}
+                      onTap={handleTap}
+                      onLongPress={onLongPressKey}
+                      className="col-start-2 h-10 rounded-xl text-[15px] font-bold tabular-nums"
+                    >
+                      <span>0</span>
+                    </TactileKey>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* STB Real RGBY Hardware Color Pills */}
             {rgby.length > 0 && (
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-2 px-1">
                 {rgby.map((btn) => (
                   <TactileKey
                     key={btn.k}
@@ -439,39 +548,37 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
                     hideDot
-                    className="h-10 rounded-xl"
+                    className="h-8 rounded-full"
                   >
                     <span
-                      className={`w-7 h-2 rounded-full ${
+                      className={`w-6 h-2 rounded-full ${
                         COLOR_BAR_STYLES[btn.c || ''] || 'bg-slate-400'
-                      }`}
+                      } ${learnedKeys.has(btn.k) ? 'opacity-100' : 'opacity-50'}`}
                     />
                   </TactileKey>
                 ))}
               </div>
             )}
 
-            {/* Flagship Circular D-Pad Wheel */}
+            {/* Sculpted Physical Circular D-Pad Wheel */}
             {hasDpad && (
               <div className="flex justify-center py-1">
-                <div className="relative w-[216px] h-[216px] p-2 rounded-full bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)]">
-                  {/* Subtle concentric inner ring */}
+                <div className="hw-dpad-ring relative w-[204px] h-[204px] p-2 rounded-full">
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-3 rounded-full border border-[var(--border-glass)] opacity-60"
+                    className="pointer-events-none absolute inset-4 rounded-full border border-white/5"
                   />
-
-                  <div className="relative z-10 w-full h-full grid grid-cols-[1fr_76px_1fr] grid-rows-[1fr_76px_1fr] place-items-center">
-                    {/* UP */}
-                    <div className="col-start-2 row-start-1 w-full h-full p-0.5 flex items-center justify-center">
+                  <div className="relative z-10 w-full h-full grid grid-cols-[1fr_72px_1fr] grid-rows-[1fr_72px_1fr] place-items-center">
+                    <div className="col-start-2 row-start-1 w-full h-full flex items-center justify-center">
                       <TactileKey
                         btn={up!}
                         learned={learnedKeys.has(up!.k)}
                         editMode={editMode}
+                        variant="ghost"
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
-                        className="w-full h-full rounded-2xl !border-transparent !bg-transparent hover:!bg-[var(--bg-glass-subtle)]"
+                        className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronUp
                           className={`w-7 h-7 ${
@@ -481,16 +588,16 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       </TactileKey>
                     </div>
 
-                    {/* LEFT */}
-                    <div className="col-start-1 row-start-2 w-full h-full p-0.5 flex items-center justify-center">
+                    <div className="col-start-1 row-start-2 w-full h-full flex items-center justify-center">
                       <TactileKey
                         btn={left!}
                         learned={learnedKeys.has(left!.k)}
                         editMode={editMode}
+                        variant="ghost"
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
-                        className="w-full h-full rounded-2xl !border-transparent !bg-transparent hover:!bg-[var(--bg-glass-subtle)]"
+                        className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronLeft
                           className={`w-7 h-7 ${
@@ -500,7 +607,6 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       </TactileKey>
                     </div>
 
-                    {/* CENTER OK */}
                     <div className="col-start-2 row-start-2 w-full h-full flex items-center justify-center">
                       <TactileKey
                         btn={ok!}
@@ -509,26 +615,24 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
-                        className={`w-[76px] h-[76px] aspect-square shrink-0 rounded-full text-sm font-bold tracking-wider ${
-                          learnedKeys.has(ok!.k)
-                            ? 'border-[#FF6700]/55 text-[var(--text-primary)]'
-                            : 'text-[var(--text-secondary)]'
+                        className={`w-[72px] h-[72px] aspect-square shrink-0 rounded-full text-sm font-bold tracking-wider ${
+                          learnedKeys.has(ok!.k) ? 'border-[#FF6700]/65' : ''
                         }`}
                       >
                         <span>OK</span>
                       </TactileKey>
                     </div>
 
-                    {/* RIGHT */}
-                    <div className="col-start-3 row-start-2 w-full h-full p-0.5 flex items-center justify-center">
+                    <div className="col-start-3 row-start-2 w-full h-full flex items-center justify-center">
                       <TactileKey
                         btn={right!}
                         learned={learnedKeys.has(right!.k)}
                         editMode={editMode}
+                        variant="ghost"
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
-                        className="w-full h-full rounded-2xl !border-transparent !bg-transparent hover:!bg-[var(--bg-glass-subtle)]"
+                        className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronRight
                           className={`w-7 h-7 ${
@@ -538,16 +642,16 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       </TactileKey>
                     </div>
 
-                    {/* DOWN */}
-                    <div className="col-start-2 row-start-3 w-full h-full p-0.5 flex items-center justify-center">
+                    <div className="col-start-2 row-start-3 w-full h-full flex items-center justify-center">
                       <TactileKey
                         btn={down!}
                         learned={learnedKeys.has(down!.k)}
                         editMode={editMode}
+                        variant="ghost"
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
-                        className="w-full h-full rounded-2xl !border-transparent !bg-transparent hover:!bg-[var(--bg-glass-subtle)]"
+                        className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronDown
                           className={`w-7 h-7 ${
@@ -561,22 +665,23 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
               </div>
             )}
 
-            {/* Twin Vertical Rockers Flanking Home / Menu / Back */}
+            {/* Twin Vertical Pill Rockers Flanking Home / Menu / Back */}
             {hasRockers ? (
-              <div className="grid grid-cols-[1fr_0.82fr_1fr] gap-2.5 items-stretch">
-                {/* Left VOL Rocker */}
-                <div className="rounded-[26px] bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-1.5 flex flex-col items-center justify-between">
+              <div className="grid grid-cols-[72px_1fr_72px] gap-3 items-stretch px-1">
+                {/* Left VOL Capsule */}
+                <div className="hw-well rounded-full p-1 flex flex-col items-center justify-between min-h-[138px]">
                   <TactileKey
                     btn={vup!}
                     learned={learnedKeys.has(vup!.k)}
                     editMode={editMode}
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
-                    className="w-full h-14 rounded-[20px]"
+                    hideDot
+                    className="w-full h-12 rounded-full"
                   >
                     <Plus className="w-5 h-5" />
                   </TactileKey>
-                  <span className="py-2 text-[11px] font-bold tracking-widest text-[var(--text-muted)]">
+                  <span className="text-[10px] font-bold tracking-[0.14em] text-[var(--text-muted)]">
                     VOL
                   </span>
                   <TactileKey
@@ -585,13 +690,14 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     editMode={editMode}
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
-                    className="w-full h-14 rounded-[20px]"
+                    hideDot
+                    className="w-full h-12 rounded-full"
                   >
                     <Minus className="w-5 h-5" />
                   </TactileKey>
                 </div>
 
-                {/* Center Nav Column: Home / Menu / Back */}
+                {/* Center Nav Column */}
                 <div className="flex flex-col justify-between gap-2 py-0.5">
                   {home ? (
                     <TactileKey
@@ -600,10 +706,10 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
-                      className="flex-1 min-h-[46px] rounded-2xl flex-col gap-0.5"
+                      className="flex-1 min-h-[40px] rounded-full gap-1.5"
                     >
-                      <Home className="w-[17px] h-[17px]" />
-                      <span className="text-[9px] font-semibold tracking-wide">HOME</span>
+                      <Home className="w-3.5 h-3.5" />
+                      <span className="text-[10px] font-semibold">HOME</span>
                     </TactileKey>
                   ) : (
                     <div className="flex-1" />
@@ -616,10 +722,10 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
-                      className="flex-1 min-h-[46px] rounded-2xl flex-col gap-0.5"
+                      className="flex-1 min-h-[40px] rounded-full gap-1.5"
                     >
-                      <Menu className="w-[17px] h-[17px]" />
-                      <span className="text-[9px] font-semibold tracking-wide">MENU</span>
+                      <Menu className="w-3.5 h-3.5" />
+                      <span className="text-[10px] font-semibold">MENU</span>
                     </TactileKey>
                   ) : (
                     <div className="flex-1" />
@@ -632,29 +738,30 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
-                      className="flex-1 min-h-[46px] rounded-2xl flex-col gap-0.5"
+                      className="flex-1 min-h-[40px] rounded-full gap-1.5"
                     >
-                      <Undo2 className="w-[17px] h-[17px]" />
-                      <span className="text-[9px] font-semibold tracking-wide">BACK</span>
+                      <Undo2 className="w-3.5 h-3.5" />
+                      <span className="text-[10px] font-semibold">BACK</span>
                     </TactileKey>
                   ) : (
                     <div className="flex-1" />
                   )}
                 </div>
 
-                {/* Right CH / FOCUS Rocker */}
-                <div className="rounded-[26px] bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-1.5 flex flex-col items-center justify-between">
+                {/* Right CH / FOC Capsule */}
+                <div className="hw-well rounded-full p-1 flex flex-col items-center justify-between min-h-[138px]">
                   <TactileKey
                     btn={cup!}
                     learned={learnedKeys.has(cup!.k)}
                     editMode={editMode}
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
-                    className="w-full h-14 rounded-[20px]"
+                    hideDot
+                    className="w-full h-12 rounded-full"
                   >
                     <ChevronUp className="w-5 h-5" />
                   </TactileKey>
-                  <span className="py-2 text-[11px] font-bold tracking-widest text-[var(--text-muted)]">
+                  <span className="text-[10px] font-bold tracking-[0.14em] text-[var(--text-muted)]">
                     {remote.t === 'projector' ? 'FOC' : 'CH'}
                   </span>
                   <TactileKey
@@ -663,7 +770,8 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     editMode={editMode}
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
-                    className="w-full h-14 rounded-[20px]"
+                    hideDot
+                    className="w-full h-12 rounded-full"
                   >
                     <ChevronDown className="w-5 h-5" />
                   </TactileKey>
@@ -671,7 +779,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
               </div>
             ) : (
               (back || home || menu) && (
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   {back && (
                     <TactileKey
                       btn={back}
@@ -679,9 +787,9 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
-                      className="h-12 rounded-2xl flex-col gap-0.5"
+                      className="h-11 rounded-full gap-1"
                     >
-                      <Undo2 className="w-4 h-4" />
+                      <Undo2 className="w-3.5 h-3.5" />
                       <span className="text-[9px] font-semibold">BACK</span>
                     </TactileKey>
                   )}
@@ -692,9 +800,9 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
-                      className="h-12 rounded-2xl flex-col gap-0.5"
+                      className="h-11 rounded-full gap-1"
                     >
-                      <Home className="w-4 h-4" />
+                      <Home className="w-3.5 h-3.5" />
                       <span className="text-[9px] font-semibold">HOME</span>
                     </TactileKey>
                   )}
@@ -705,9 +813,9 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
-                      className="h-12 rounded-2xl flex-col gap-0.5"
+                      className="h-11 rounded-full gap-1"
                     >
-                      <Menu className="w-4 h-4" />
+                      <Menu className="w-3.5 h-3.5" />
                       <span className="text-[9px] font-semibold">MENU</span>
                     </TactileKey>
                   )}
@@ -715,55 +823,23 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
               )
             )}
 
-            {/* 0-9 Number Pad (Always visible directly below Rockers) */}
-            {nums.length > 0 && (
-              <div className="rounded-3xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
-                <div className="grid grid-cols-3 gap-2">
-                  {oneToNine.map((btn) => (
-                    <TactileKey
-                      key={btn.k}
-                      btn={btn}
-                      learned={learnedKeys.has(btn.k)}
-                      editMode={editMode}
-                      onTap={handleTap}
-                      onLongPress={onLongPressKey}
-                      className="h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
-                    >
-                      <span>{btn.l}</span>
-                    </TactileKey>
-                  ))}
-                  {zeroBtn && (
-                    <TactileKey
-                      btn={zeroBtn}
-                      learned={learnedKeys.has(zeroBtn.k)}
-                      editMode={editMode}
-                      onTap={handleTap}
-                      onLongPress={onLongPressKey}
-                      className="col-start-2 h-[46px] rounded-xl text-[17px] font-semibold tabular-nums"
-                    >
-                      <span>0</span>
-                    </TactileKey>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Extra Preset / Custom Buttons Grid */}
+            {/* Extra / Appliance-Specific Tactile Hardware Keys */}
             {extraButtons.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+              <div className={`grid gap-2.5 pt-1 ${isFanOrCooler ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 {extraButtons.map((btn) => (
                   <TactileKey
                     key={btn.k}
                     btn={btn}
                     learned={learnedKeys.has(btn.k)}
                     editMode={editMode}
+                    variant={btn.c === 'pwr' ? 'power' : 'default'}
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
-                    className={`h-[56px] rounded-2xl px-2 ${
-                      btn.c === 'pwr' && learnedKeys.has(btn.k)
-                        ? '!bg-[#FF6700] !border-[#FF6700] !text-white'
-                        : btn.c === 'ac' && learnedKeys.has(btn.k)
-                        ? 'border-[#0B6BCB]/40 text-[#0B6BCB]'
+                    className={`min-h-[48px] px-2 ${
+                      isFanOrCooler ? 'rounded-full' : 'rounded-2xl'
+                    } ${
+                      btn.c === 'ac' && learnedKeys.has(btn.k)
+                        ? 'border-[#0B6BCB]/50 text-[#0B6BCB]'
                         : ''
                     }`}
                   />
@@ -771,15 +847,20 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
               </div>
             )}
 
-            {/* Add Button Trigger */}
-            <button
-              type="button"
-              onClick={() => onAddButton(remote)}
-              className="w-full min-h-[44px] rounded-2xl border border-dashed border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[#FF6700] hover:border-[#FF6700]/60 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98]"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Custom Button
-            </button>
+            {/* Subtle Brand Stamp + Add Button */}
+            <div className="pt-2 flex flex-col items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onAddButton(remote)}
+                className="w-full min-h-[40px] rounded-full bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] text-[var(--text-muted)] hover:text-[#FF6700] text-[11px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Custom Key
+              </button>
+              <span className="text-[10px] text-[var(--text-muted)] opacity-60">
+                Tap unlit key to learn · Hold any key to edit
+              </span>
+            </div>
           </div>
         )}
       </div>

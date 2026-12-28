@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { MoreVertical, Pencil, Plus, Power, Radio, Trash2, ExternalLink } from 'lucide-react';
+import {
+  ExternalLink,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Power,
+  Radio,
+  RefreshCw,
+  Trash2,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { ApplianceType, RemoteDevice } from '../types';
 import { APPLIANCE_CATALOG } from '../lib/presets';
 import { ApplianceIcon } from './ApplianceIcon';
@@ -8,12 +19,18 @@ interface HomeViewProps {
   remotes: RemoteDevice[];
   rooms: string[];
   learnedKeys: Set<string>;
+  connected: boolean;
+  demoMode: boolean;
+  syncing: boolean;
+  deviceName?: string;
   onQuickAdd: (type: ApplianceType, room: string) => void;
   onOpenCustomBuilder: (room: string) => void;
   onOpenRemote: (remote: RemoteDevice) => void;
   onQuickPower: (remote: RemoteDevice) => void;
   onRenameRemote: (remote: RemoteDevice) => void;
   onDeleteRemote: (remote: RemoteDevice) => void;
+  onOpenWifi: () => void;
+  onSync: () => void;
   onOpenACAuto: () => void;
 }
 
@@ -21,12 +38,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
   remotes,
   rooms,
   learnedKeys,
+  connected,
+  demoMode,
+  syncing,
+  deviceName,
   onQuickAdd,
   onOpenCustomBuilder,
   onOpenRemote,
   onQuickPower,
   onRenameRemote,
   onDeleteRemote,
+  onOpenWifi,
+  onSync,
   onOpenACAuto,
 }) => {
   const [selectedRoom, setSelectedRoom] = useState<string>('All');
@@ -47,7 +70,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="px-4 pt-3 pb-24 space-y-5">
-      {/* Room Filter Controls */}
+      {/* Room Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
         {filterRooms.map((room) => {
           const active = selectedRoom === room;
@@ -56,7 +79,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={room}
               type="button"
               onClick={() => setSelectedRoom(room)}
-              className={`min-h-[40px] px-4 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors active:scale-95 ${
+              className={`min-h-[38px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors active:scale-95 ${
                 active
                   ? 'bg-[#FF6700] text-white'
                   : 'glass-panel text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -72,9 +95,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section aria-label="Quick add appliance">
         <div className="flex items-center justify-between mb-2.5 px-0.5">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">Add Appliance</h2>
-          <span className="text-xs text-[var(--text-muted)]">
-            {activeDefaultRoom}
-          </span>
+          <span className="text-xs text-[var(--text-muted)]">{activeDefaultRoom}</span>
         </div>
         <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
           {APPLIANCE_CATALOG.map((item) => (
@@ -103,7 +124,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Remotes List or Empty State */}
+      {/* Saved Remotes Grid */}
       <section aria-label="Your remotes">
         <div className="flex items-center justify-between mb-2.5 px-0.5">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -125,7 +146,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {remotes.length === 0 ? 'No remotes yet' : `Nothing in ${selectedRoom}`}
             </h3>
             <p className="text-sm text-[var(--text-secondary)] max-w-[260px] mb-5 leading-relaxed">
-              Pick an appliance above to build a glass remote and teach it signals from your physical remote.
+              Pick any appliance above to open its real remote layout and learn buttons.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button
@@ -156,13 +177,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
               return (
                 <div
                   key={remote.id}
-                  className="glass-panel rounded-2xl p-3.5 relative flex flex-col justify-between min-h-[142px] transition-transform"
+                  className="glass-panel rounded-2xl p-3.5 relative flex flex-col justify-between min-h-[142px]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onOpenRemote(remote)}
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 active:scale-95 transition-transform ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 active:scale-95 ${
                         remote.t === 'ac'
                           ? 'bg-[#0B6BCB]/15 text-[#0B6BCB]'
                           : 'bg-[#FF6700]/14 text-[#FF6700]'
@@ -178,10 +199,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         onClick={() => onQuickPower(remote)}
                         aria-label={`Power ${remote.n}`}
                         title={powerMapped ? 'Send Power IR' : 'Learn Power button'}
-                        className={`min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center transition-colors active:scale-95 ${
+                        className={`min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center active:scale-95 ${
                           powerMapped
-                            ? 'text-[#FF6700] bg-[#FF6700]/12 hover:bg-[#FF6700]/20'
-                            : 'text-[var(--text-muted)] hover:bg-[var(--bg-glass-subtle)]'
+                            ? 'text-[#FF6700] bg-[#FF6700]/12'
+                            : 'text-[var(--text-muted)]'
                         }`}
                       >
                         <Power className="w-[18px] h-[18px]" />
@@ -191,7 +212,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         type="button"
                         onClick={() => setOpenMenuId(menuOpen ? null : remote.id)}
                         aria-label={`Options for ${remote.n}`}
-                        className="min-h-[40px] min-w-[34px] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-subtle)]"
+                        className="min-h-[38px] min-w-[32px] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
@@ -272,6 +293,66 @@ export const HomeView: React.FC<HomeViewProps> = ({
             })}
           </div>
         )}
+      </section>
+
+      {/* Clean Bottom Connection Status Card (moved cleanly out of top header) */}
+      <section aria-label="ESP8266 status">
+        <div
+          onClick={onOpenWifi}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') onOpenWifi();
+          }}
+          className="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-3 active:scale-[0.99] cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                connected
+                  ? 'bg-emerald-500/15 text-emerald-500'
+                  : demoMode
+                  ? 'bg-amber-500/15 text-amber-500'
+                  : 'bg-red-500/12 text-red-500'
+              }`}
+            >
+              {connected || demoMode ? <Wifi className="w-[18px] h-[18px]" /> : <WifiOff className="w-[18px] h-[18px]" />}
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                {connected ? 'Connected' : demoMode ? 'Demo Mode' : 'Disconnected'}
+              </div>
+              <div className="text-[11px] text-[var(--text-muted)] truncate">
+                {connected
+                  ? `${deviceName || 'IR Blaster'} · Tap to manage WiFi`
+                  : 'Tap to connect ESP8266 WiFi'}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (connected) onSync();
+              else onOpenWifi();
+            }}
+            className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 active:scale-95 ${
+              connected
+                ? 'bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] text-[var(--text-primary)]'
+                : 'bg-[#FF6700] text-white'
+            }`}
+          >
+            {connected ? (
+              <>
+                <RefreshCw className={`w-3.5 h-3.5 text-[#FF6700] ${syncing ? 'animate-spin' : ''}`} />
+                Sync
+              </>
+            ) : (
+              'Connect'
+            )}
+          </button>
+        </div>
       </section>
     </div>
   );

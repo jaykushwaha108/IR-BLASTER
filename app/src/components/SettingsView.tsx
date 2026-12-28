@@ -303,7 +303,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
           </div>
           <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] tabular-nums">
-            <span>{layout.remotes.length} remotes · {learnedCount} codes · {layout.scenes.length} scenes</span>
+            <span>{layout.remotes.length} remotes · {learnedCount} codes</span>
             <span>{bytesLeft} B free</span>
           </div>
         </div>
