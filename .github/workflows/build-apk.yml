@@ -85,6 +85,8 @@ jobs:
           git add assets/apk_download_qr.png README.md
           if ! git diff --cached --quiet; then
             git commit -m "chore: update APK download QR for ${TAG} [skip ci]"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}" || {
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            }
           fi
