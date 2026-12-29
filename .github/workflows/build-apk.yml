@@ -54,32 +54,32 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Prepare APK artifact
-        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk Mi-IR-Remote.apk
+        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk IR-BLASTER.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mi-IR-Remote-APK
-          path: Mi-IR-Remote.apk
+          name: IR-BLASTER-APK
+          path: IR-BLASTER.apk
 
       - name: Publish APK to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" Mi-IR-Remote.apk \
-            --title "Mi IR Remote $TAG" \
+          gh release create "$TAG" IR-BLASTER.apk \
+            --title "IR BLASTER $TAG" \
             --notes "Cloud-built Android APK from commit ${{ github.sha }}"
 
       - name: Update README QR Code for Latest Release
         env:
           TAG: "v1.0.${{ github.run_number }}"
-          APK_URL: "https://github.com/${{ github.repository }}/releases/download/v1.0.${{ github.run_number }}/Mi-IR-Remote.apk"
+          APK_URL: "https://github.com/${{ github.repository }}/releases/download/v1.0.${{ github.run_number }}/IR-BLASTER.apk"
         run: |
           mkdir -p /tmp/qrgen assets
           npm --prefix /tmp/qrgen install --no-save qrcode
           node -e "const QR=require('/tmp/qrgen/node_modules/qrcode'); QR.toFile('assets/apk_download_qr.png', process.env.APK_URL, {width: 420, margin: 2}).catch((e)=>{console.error(e);process.exit(1);});"
-          sed -i -E "s|- \*\*Direct Download \([^)]+\):\*\* \[Mi-IR-Remote\.apk\]\([^)]+\)|- **Direct Download (\`${TAG}\`):** [Mi-IR-Remote.apk](${APK_URL})|" README.md
+          sed -i -E "s|- \*\*Direct Download \([^)]+\):\*\* \[[^]]+\]\([^)]+\)|- **Direct Download (\`${TAG}\`):** [IR-BLASTER.apk](${APK_URL})|" README.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/apk_download_qr.png README.md
