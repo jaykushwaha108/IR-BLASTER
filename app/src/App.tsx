@@ -557,6 +557,23 @@ export default function App() {
     [layout, persistLayout]
   );
 
+  const handleSaveFreeLayout = useCallback(
+    (remote: RemoteDevice, buttons: RemoteButton[], free: boolean) => {
+      const next: LayoutData = {
+        ...layout,
+        remotes: layout.remotes.map((r) => {
+          if (r.id !== remote.id) return r;
+          const updated: RemoteDevice = { ...r, b: buttons };
+          if (free) updated.free = true;
+          else delete updated.free;
+          return updated;
+        }),
+      };
+      void persistLayout(next, free ? undefined : 'Layout reset to default');
+    },
+    [layout, persistLayout]
+  );
+
   const handleDeleteButton = useCallback(
     async (remote: RemoteDevice, btn: RemoteButton) => {
       if (learnedKeys.has(btn.k)) {
@@ -589,6 +606,12 @@ export default function App() {
 
       let nextButtons: RemoteButton[];
       if (mode === 'add') {
+        const nextY = remote.free
+          ? Math.max(
+              8,
+              ...remote.b.map((b) => (typeof b.y === 'number' ? b.y + 56 : 8))
+            )
+          : undefined;
         nextButtons = [
           ...remote.b,
           {
@@ -598,6 +621,7 @@ export default function App() {
             ...(updates.color ? { c: updates.color } : {}),
             ...(updates.shape ? { sh: updates.shape } : {}),
             ...(updates.icon ? { ic: updates.icon } : {}),
+            ...(remote.free && typeof nextY === 'number' ? { x: 80, y: Math.min(900, nextY), w: 136 } : {}),
           },
         ];
       } else if (button) {
@@ -865,6 +889,7 @@ export default function App() {
               }
               onDeleteButton={(remote, btn) => void handleDeleteButton(remote, btn)}
               onMoveButton={handleMoveButton}
+              onSaveFreeLayout={handleSaveFreeLayout}
               onOpenACAuto={() => {
                 setOpenRemoteId(null);
                 setActiveTab('ac');

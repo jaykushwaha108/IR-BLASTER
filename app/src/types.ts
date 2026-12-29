@@ -82,6 +82,12 @@ export interface RemoteButton {
   sh?: ButtonShape;
   /** Optional preset icon/symbol override */
   ic?: ButtonIconName;
+  /** Optional free-drag canvas X position (0..260 on 300px canvas) */
+  x?: number;
+  /** Optional free-drag canvas Y position */
+  y?: number;
+  /** Optional free-drag button width hint (px) */
+  w?: number;
 }
 
 export interface RemoteDevice {
@@ -101,6 +107,8 @@ export interface RemoteDevice {
   np?: boolean;
   /** Show RGBY color keys (STB) */
   rgb?: boolean;
+  /** Render buttons at user-dragged free (x, y) coordinates */
+  free?: boolean;
   /** Mapped buttons */
   b: RemoteButton[];
 }

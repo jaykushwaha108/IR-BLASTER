@@ -41,6 +41,7 @@ export function compactLayoutForESP(layout: LayoutData): LayoutData {
       ...(r.rk ? { rk: true } : {}),
       ...(r.np ? { np: true } : {}),
       ...(r.rgb ? { rgb: true } : {}),
+      ...(r.free ? { free: true } : {}),
       b: r.b.map((btn) => ({
         k: btn.k,
         l: btn.l.trim(),
@@ -48,6 +49,9 @@ export function compactLayoutForESP(layout: LayoutData): LayoutData {
         ...(btn.c ? { c: btn.c } : {}),
         ...(btn.sh ? { sh: btn.sh } : {}),
         ...(btn.ic ? { ic: btn.ic } : {}),
+        ...(typeof btn.x === 'number' && Number.isFinite(btn.x) ? { x: Math.round(btn.x) } : {}),
+        ...(typeof btn.y === 'number' && Number.isFinite(btn.y) ? { y: Math.round(btn.y) } : {}),
+        ...(typeof btn.w === 'number' && Number.isFinite(btn.w) ? { w: Math.round(btn.w) } : {}),
       })),
     })),
     scenes: layout.scenes.map((sc) => ({
@@ -385,6 +389,7 @@ export function sanitizeLayout(raw: unknown): LayoutData | null {
           rk: Boolean(r.rk),
           np: Boolean(r.np),
           rgb: Boolean(r.rgb),
+          ...(r.free ? { free: true } : {}),
           b: Array.isArray(r.b)
             ? r.b
                 .filter((bt): bt is RemoteButton => Boolean(bt && typeof bt.k === 'string' && isValidKey(bt.k) && typeof bt.l === 'string'))
@@ -398,6 +403,15 @@ export function sanitizeLayout(raw: unknown): LayoutData | null {
                     : {}),
                   ...(typeof bt.ic === 'string' && bt.ic.length > 0 && bt.ic.length <= 10
                     ? { ic: bt.ic }
+                    : {}),
+                  ...(typeof bt.x === 'number' && Number.isFinite(bt.x)
+                    ? { x: Math.max(0, Math.min(280, Math.round(bt.x))) }
+                    : {}),
+                  ...(typeof bt.y === 'number' && Number.isFinite(bt.y)
+                    ? { y: Math.max(0, Math.min(1200, Math.round(bt.y))) }
+                    : {}),
+                  ...(typeof bt.w === 'number' && Number.isFinite(bt.w)
+                    ? { w: Math.max(36, Math.min(296, Math.round(bt.w))) }
                     : {}),
                 }))
             : [],

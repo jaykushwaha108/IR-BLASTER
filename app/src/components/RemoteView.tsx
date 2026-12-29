@@ -9,12 +9,15 @@ import {
   ChevronRight,
   ChevronUp,
   Home,
+  List,
   LogIn,
   Menu,
   Minus,
+  Move,
   Pencil,
   Plus,
   Power,
+  RotateCcw,
   Snowflake,
   Trash2,
   Undo2,
@@ -27,6 +30,8 @@ import {
   renderButtonIcon,
   resolveButtonHex,
 } from '../lib/buttonStyle';
+import { ensureFreeLayoutCoords } from '../lib/layoutCoords';
+import { FreeRemoteCanvas } from './FreeRemoteCanvas';
 
 interface RemoteViewProps {
   remote: RemoteDevice;
@@ -41,6 +46,7 @@ interface RemoteViewProps {
   onEditButton: (remote: RemoteDevice, btn: RemoteButton) => void;
   onDeleteButton: (remote: RemoteDevice, btn: RemoteButton) => void;
   onMoveButton: (remote: RemoteDevice, index: number, direction: -1 | 1) => void;
+  onSaveFreeLayout: (remote: RemoteDevice, buttons: RemoteButton[], free: boolean) => void;
   onOpenACAuto: () => void;
 }
 
@@ -194,9 +200,33 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
   onEditButton,
   onDeleteButton,
   onMoveButton,
+  onSaveFreeLayout,
   onOpenACAuto,
 }) => {
   const [editMode, setEditMode] = useState(false);
+  const [editTab, setEditTab] = useState<'drag' | 'list'>('drag');
+
+  const handleCommitPosition = useCallback(
+    (key: string, x: number, y: number, w: number) => {
+      const base = remote.free ? remote.b : ensureFreeLayoutCoords(remote);
+      const nextButtons = base.map((b) => (b.k === key ? { ...b, x, y, w } : b));
+      onSaveFreeLayout(remote, nextButtons, true);
+    },
+    [onSaveFreeLayout, remote]
+  );
+
+  const handleResetLayout = useCallback(() => {
+    const cleared = remote.b.map((b) => {
+      const copy: RemoteButton = { ...b };
+      delete copy.x;
+      delete copy.y;
+      delete copy.w;
+      return copy;
+    });
+    onSaveFreeLayout(remote, cleared, false);
+  }, [onSaveFreeLayout, remote]);
+
+  const dragButtons = remote.free ? remote.b : ensureFreeLayoutCoords(remote);
 
   const handleTap = useCallback(
     (btn: RemoteButton) => {
@@ -343,7 +373,73 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
 
         {/* EDIT MODE */}
         {editMode ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
+            {/* Drag vs List segmented toggle + Reset */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex p-0.5 rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)]">
+                <button
+                  type="button"
+                  onClick={() => setEditTab('drag')}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition ${
+                    editTab === 'drag'
+                      ? 'bg-[#FF6700] text-white'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <Move className="w-3.5 h-3.5" />
+                  Drag
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditTab('list')}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition ${
+                    editTab === 'list'
+                      ? 'bg-[#FF6700] text-white'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  List
+                </button>
+              </div>
+
+              {remote.free && (
+                <button
+                  type="button"
+                  onClick={handleResetLayout}
+                  className="min-h-[32px] px-2.5 rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] text-[11px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 active:scale-95"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset
+                </button>
+              )}
+            </div>
+
+            {editTab === 'drag' ? (
+              <div className="space-y-2.5">
+                <p className="text-[11px] text-center text-[var(--text-muted)]">
+                  Drag any key anywhere · Tap a key to edit color/shape
+                </p>
+                <FreeRemoteCanvas
+                  buttons={dragButtons}
+                  learnedKeys={learnedKeys}
+                  editing
+                  onTapKey={handleTap}
+                  onLongPressKey={onLongPressKey}
+                  onEditKey={(btn) => onEditButton(remote, btn)}
+                  onCommitPosition={handleCommitPosition}
+                />
+                <button
+                  type="button"
+                  onClick={() => onAddButton(remote)}
+                  className="w-full min-h-[42px] rounded-2xl border border-dashed border-[#FF6700]/60 text-[#FF6700] bg-[#FF6700]/10 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Button
+                </button>
+              </div>
+            ) : (
+            <div className="space-y-2">
             {remote.b.map((btn, idx) => {
               const isLearned = learnedKeys.has(btn.k);
               return (
@@ -431,6 +527,33 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
               <Plus className="w-4 h-4" />
               Add Button
             </button>
+            </div>
+            )}
+          </div>
+        ) : remote.free ? (
+          <div className="space-y-3">
+            <FreeRemoteCanvas
+              buttons={remote.b}
+              learnedKeys={learnedKeys}
+              editing={false}
+              onTapKey={handleTap}
+              onLongPressKey={onLongPressKey}
+              onEditKey={(btn) => onEditButton(remote, btn)}
+              onCommitPosition={handleCommitPosition}
+            />
+            <div className="pt-1 flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onAddButton(remote)}
+                className="w-full min-h-[40px] rounded-full bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] text-[var(--text-muted)] hover:text-[#FF6700] text-[11px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Custom Key
+              </button>
+              <span className="text-[10px] text-[var(--text-muted)] opacity-60">
+                Tap Edit to drag keys · Hold any key to edit style
+              </span>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">

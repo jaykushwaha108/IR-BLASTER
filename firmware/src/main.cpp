@@ -1,10 +1,9 @@
 // Home IR Blaster firmware for ESP8266 (ESP-12E / NodeMCU / D1 mini)
 //
+//  - Headless WiFi IR Blaster API server built to sync with the IR BLASTER phone app.
 //  - Learns IR remotes through a TSOP/VS1838 receiver and replays them through
 //    7 IR LEDs driven by a ULN2003A.
-//  - Phone-friendly web page: saved buttons, learning, air-conditioner panel.
-//  - Standalone: it is its own WiFi hotspot and never joins a router.
-//    Default WiFi password 88888888, changeable on the Settings tab.
+//  - Standalone: broadcasts its own WiFi hotspot (default password 88888888).
 //  - Flashed over the 6-pin UART header.
 //
 // AIMS Interactive Private Limited (AIPL) - https://www.aimsint.in
@@ -14,7 +13,6 @@
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
-#include <DNSServer.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <IRremoteESP8266.h>
@@ -22,7 +20,6 @@
 #include <IRrecv.h>
 #include <IRac.h>
 #include <IRutils.h>
-#include "web_ui.h"
 
 // ---------------------------------------------------------------- hardware
 // IR pins match the techiesms Universal IR Blaster V2 schematic.
@@ -57,7 +54,6 @@ stdAc::state_t acPrev;
 bool acPrevValid = false;
 
 ESP8266WebServer server(80);
-DNSServer dns;
 
 String lastCodeJson;  // decoded form of the last received signal
 String lastRawJson;   // raw timings of the last received signal
@@ -365,24 +361,18 @@ void replyErr(int code, const String &msg) {
 }
 
 void setupWeb() {
+  // Lightweight API-only root (no embedded HTML/JS web app to save RAM/CPU on ESP8266)
   server.on("/", HTTP_GET, []() {
     if (!auth()) return;
-    server.sendHeader("Content-Encoding", "gzip");
-    server.send_P(200, "text/html", (const char *)INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
-  });
-
-  server.on("/index.html", HTTP_GET, []() {
-    if (!auth()) return;
-    server.sendHeader("Content-Encoding", "gzip");
-    server.send_P(200, "text/html", (const char *)INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
-  });
-
-  server.on("/manifest.json", HTTP_GET, []() {
-    server.send_P(200, "application/manifest+json", MANIFEST_JSON);
-  });
-
-  server.on("/sw.js", HTTP_GET, []() {
-    server.send_P(200, "application/javascript", SW_JS);
+    sendCors();
+    JsonDocument d;
+    d["ok"] = true;
+    d["name"] = cfg.name;
+    d["version"] = FW_VERSION;
+    d["mode"] = "api-only";
+    String out;
+    serializeJson(d, out);
+    server.send(200, "application/json", out);
   });
 
   server.on("/api/status", HTTP_GET, []() {
@@ -555,32 +545,27 @@ void setupWeb() {
     restartAt = millis() + 1000;
   });
 
-  // Anything else (including the phone's "is there internet?" probes) is sent
-  // to the remote page, so it opens by itself after joining the hotspot.
+  // Handle CORS preflight and return clean JSON 404 (no captive-portal redirect)
   server.onNotFound([]() {
     if (server.method() == HTTP_OPTIONS) {
       sendCors();
       server.send(204);
       return;
     }
-    server.sendHeader("Location", String("http://") + AP_IP.toString() + "/", true);
-    server.send(302, "text/plain", "");
+    replyErr(404, F("API endpoint not found"));
   });
 
   server.begin();
 }
 
 // ---------------------------------------------------------------- setup/loop
-// Standalone WiFi hotspot. The blaster never joins a router: phones connect
-// straight to it and every web address resolves to the remote page.
+// Standalone WiFi hotspot for the IR BLASTER phone app (no DNS captive portal).
 void startHotspot() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP);
   WiFi.softAPConfig(AP_IP, AP_IP, IPAddress(255, 255, 255, 0));
   WiFi.softAP(cfg.name.c_str(), cfg.apPass.c_str(), 6, false, 4);
-  dns.setErrorReplyCode(DNSReplyCode::NoError);
-  dns.start(53, "*", AP_IP);
-  Serial.printf("Hotspot \"%s\" up, open http://%s/\n", cfg.name.c_str(), AP_IP.toString().c_str());
+  Serial.printf("Hotspot \"%s\" up (API-only), http://%s/api/status\n", cfg.name.c_str(), AP_IP.toString().c_str());
 }
 
 void setup() {
@@ -611,7 +596,6 @@ void setup() {
 }
 
 void loop() {
-  dns.processNextRequest();
   server.handleClient();
   irLoop();
 
