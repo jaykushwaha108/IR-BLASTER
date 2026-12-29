@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Mi IR Remote</string>
-    <string name="title_activity_main">Mi IR Remote</string>
+    <string name="app_name">IR BLASTER</string>
+    <string name="title_activity_main">IR BLASTER</string>
     <string name="package_name">in.aimsint.miirremote</string>
     <string name="custom_url_scheme">in.aimsint.miirremote</string>
 </resources>

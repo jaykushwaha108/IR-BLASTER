@@ -36,6 +36,39 @@ export type ButtonRole =
   | 'blue'
   | 'custom';
 
+export type ButtonShape = 'rounded' | 'pill' | 'circle' | 'square';
+
+export type ButtonIconName =
+  | 'power'
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'ok'
+  | 'vup'
+  | 'vdn'
+  | 'cup'
+  | 'cdn'
+  | 'mute'
+  | 'home'
+  | 'back'
+  | 'menu'
+  | 'input'
+  | 'play'
+  | 'pause'
+  | 'stop'
+  | 'rew'
+  | 'fwd'
+  | 'plus'
+  | 'minus'
+  | 'fan'
+  | 'light'
+  | 'temp'
+  | 'swing'
+  | 'timer'
+  | 'mode'
+  | 'star';
+
 export interface RemoteButton {
   /** Strictly matches ^[A-Za-z0-9_-]{1,24}$ */
   k: string;
@@ -43,8 +76,12 @@ export interface RemoteButton {
   l: string;
   /** Structural slot role */
   r?: ButtonRole;
-  /** Optional accent color for STB RGBY or power */
-  c?: 'pwr' | 'red' | 'green' | 'yellow' | 'blue' | 'ac';
+  /** Optional accent color token ('pwr'|'red'|'green'|'yellow'|'blue'|'ac') or hex ('#FF6700') */
+  c?: string;
+  /** Optional physical button shape override */
+  sh?: ButtonShape;
+  /** Optional preset icon/symbol override */
+  ic?: ButtonIconName;
 }
 
 export interface RemoteDevice {

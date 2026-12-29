@@ -98,7 +98,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleExport = () => {
     const bundle = {
-      app: 'mi-ir-remote',
+      app: 'ir-blaster',
       exportedAt: new Date().toISOString(),
       layout,
       acState,
@@ -107,7 +107,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mi-ir-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `ir-blaster-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     onNotify('Backup exported', 'success');

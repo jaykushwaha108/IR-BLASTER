@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'in.aimsint.miirremote',
-  appName: 'Mi IR Remote',
+  appName: 'IR BLASTER',
   webDir: 'dist',
   server: {
     androidScheme: 'http',

@@ -46,6 +46,8 @@ export function compactLayoutForESP(layout: LayoutData): LayoutData {
         l: btn.l.trim(),
         ...(btn.r ? { r: btn.r } : {}),
         ...(btn.c ? { c: btn.c } : {}),
+        ...(btn.sh ? { sh: btn.sh } : {}),
+        ...(btn.ic ? { ic: btn.ic } : {}),
       })),
     })),
     scenes: layout.scenes.map((sc) => ({
@@ -390,7 +392,13 @@ export function sanitizeLayout(raw: unknown): LayoutData | null {
                   k: bt.k,
                   l: bt.l.slice(0, 24),
                   ...(bt.r ? { r: bt.r } : {}),
-                  ...(bt.c ? { c: bt.c } : {}),
+                  ...(typeof bt.c === 'string' && bt.c.length <= 10 ? { c: bt.c } : {}),
+                  ...(bt.sh && ['rounded', 'pill', 'circle', 'square'].includes(bt.sh)
+                    ? { sh: bt.sh }
+                    : {}),
+                  ...(typeof bt.ic === 'string' && bt.ic.length > 0 && bt.ic.length <= 10
+                    ? { ic: bt.ic }
+                    : {}),
                 }))
             : [],
         }))

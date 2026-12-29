@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import { Check, Copy, ExternalLink, KeyRound, Pencil, Radio, RefreshCw, Send, Trash2, Wifi, WifiOff, X } from 'lucide-react';
 import { isNativeAndroid } from '../lib/wifiPlugin';
-import { RemoteButton, RemoteDevice } from '../types';
+import {
+  BUTTON_COLOR_PRESETS,
+  BUTTON_ICON_PRESETS,
+  BUTTON_SHAPE_PRESETS,
+  getCustomButtonStyle,
+  getShapeClass,
+  renderButtonIcon,
+  resolveButtonHex,
+} from '../lib/buttonStyle';
+import { ButtonIconName, ButtonShape, RemoteButton, RemoteDevice } from '../types';
 
 interface ModalShellProps {
   title: string;
@@ -209,35 +218,76 @@ export const RenameRemoteModal: React.FC<RenameRemoteModalProps> = ({
   );
 };
 
+export interface ButtonStyleUpdates {
+  label: string;
+  color?: string;
+  shape?: ButtonShape;
+  icon?: ButtonIconName;
+}
+
 interface ButtonLabelModalProps {
   title: string;
   initialLabel: string;
+  initialColor?: string;
+  initialShape?: ButtonShape;
+  initialIcon?: ButtonIconName;
   keyPreview: string;
-  onSave: (label: string) => void;
+  onSave: (updates: ButtonStyleUpdates) => void;
   onClose: () => void;
 }
 
 export const ButtonLabelModal: React.FC<ButtonLabelModalProps> = ({
   title,
   initialLabel,
+  initialColor,
+  initialShape,
+  initialIcon,
   keyPreview,
   onSave,
   onClose,
 }) => {
   const [label, setLabel] = useState(initialLabel);
+  const [color, setColor] = useState<string | null>(() => resolveButtonHex(initialColor));
+  const [shape, setShape] = useState<ButtonShape | undefined>(initialShape);
+  const [icon, setIcon] = useState<ButtonIconName | undefined>(initialIcon);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!label.trim()) return;
-    onSave(label.trim().slice(0, 24));
+    onSave({
+      label: label.trim().slice(0, 24),
+      color: color ?? undefined,
+      shape,
+      icon,
+    });
   };
+
+  const previewStyle = getCustomButtonStyle(color ?? undefined, true);
+  const previewShape = getShapeClass(shape) || 'rounded-2xl';
+  const isCircle = shape === 'circle';
 
   return (
     <ModalShell title={title} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5 max-h-[75vh] overflow-y-auto pr-0.5">
+        {/* Live Button Preview */}
+        <div className="hw-well rounded-2xl py-4 flex items-center justify-center">
+          <div
+            style={previewStyle}
+            className={`inline-flex items-center justify-center gap-1.5 font-semibold border transition-all ${
+              color ? '' : 'hw-key'
+            } ${previewShape} ${isCircle ? 'w-16 h-16 flex-col gap-0.5' : 'min-w-[116px] h-12 px-4'}`}
+          >
+            {icon && renderButtonIcon(icon, isCircle ? 'w-5 h-5' : 'w-4 h-4')}
+            <span className={`${isCircle && icon ? 'text-[9px]' : 'text-xs'} truncate max-w-[110px]`}>
+              {label.trim() || 'Button'}
+            </span>
+          </div>
+        </div>
+
+        {/* Name */}
         <label className="block">
-          <span className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-            Button Label
+          <span className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+            Button Name
           </span>
           <input
             type="text"
@@ -245,26 +295,145 @@ export const ButtonLabelModal: React.FC<ButtonLabelModalProps> = ({
             autoFocus
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="e.g., Netflix, Sleep, Swing"
-            className="w-full min-h-[44px] rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] px-3.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#FF6700]"
+            placeholder="e.g., Power, Netflix, Sleep"
+            className="w-full min-h-[42px] rounded-xl bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] px-3.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#FF6700]"
           />
         </label>
-        <p className="text-xs font-mono text-[var(--text-muted)]">
-          Chip Key: {keyPreview} (max 24 chars)
+
+        {/* Shape Picker */}
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-[var(--text-secondary)]">Shape</span>
+          <div className="grid grid-cols-4 gap-2">
+            {BUTTON_SHAPE_PRESETS.map((sp) => {
+              const active = shape === sp.id;
+              return (
+                <button
+                  key={sp.id}
+                  type="button"
+                  onClick={() => setShape(active ? undefined : sp.id)}
+                  className={`min-h-[42px] px-1 rounded-xl border text-[11px] font-semibold flex flex-col items-center justify-center gap-1 transition active:scale-95 ${
+                    active
+                      ? 'border-[#FF6700] bg-[#FF6700]/14 text-[#FF6700]'
+                      : 'border-[var(--border-glass)] bg-[var(--bg-glass-subtle)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  <span
+                    className={`block border-2 border-current ${
+                      sp.id === 'circle'
+                        ? 'w-4 h-4 rounded-full'
+                        : sp.id === 'pill'
+                        ? 'w-6 h-3 rounded-full'
+                        : sp.id === 'square'
+                        ? 'w-4 h-3.5 rounded-[3px]'
+                        : 'w-5 h-3.5 rounded-md'
+                    }`}
+                  />
+                  <span>{sp.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Color Picker */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">Color</span>
+            <label className="text-[11px] font-semibold text-[#FF6700] cursor-pointer inline-flex items-center gap-1">
+              Custom
+              <input
+                type="color"
+                value={color || '#FF6700'}
+                onChange={(e) => setColor(e.target.value.toUpperCase())}
+                className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            {BUTTON_COLOR_PRESETS.map((cp) => {
+              const active =
+                (cp.hex === null && color === null) ||
+                (cp.hex !== null && color?.toUpperCase() === cp.hex.toUpperCase());
+              return (
+                <button
+                  key={cp.id}
+                  type="button"
+                  title={cp.label}
+                  aria-label={cp.label}
+                  onClick={() => setColor(cp.hex)}
+                  className={`h-9 rounded-xl border flex items-center justify-center transition active:scale-95 ${
+                    active
+                      ? 'border-[#FF6700] ring-2 ring-[#FF6700]/40'
+                      : 'border-[var(--border-glass)]'
+                  }`}
+                  style={{
+                    background:
+                      cp.hex ?? 'linear-gradient(135deg, #2D3340 50%, #E6EAF0 50%)',
+                  }}
+                >
+                  {active && (
+                    <Check
+                      className={`w-3.5 h-3.5 ${
+                        cp.hex === '#E2E8F0' || cp.hex === '#FBC02D'
+                          ? 'text-slate-900'
+                          : 'text-white'
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Preset Icon Picker */}
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-[var(--text-secondary)]">
+            Preset Symbol (Up, Down, Power, etc.)
+          </span>
+          <div className="grid grid-cols-6 gap-1.5">
+            {BUTTON_ICON_PRESETS.map((ic) => {
+              const active = (icon ?? '') === ic.id;
+              return (
+                <button
+                  key={ic.id || 'auto'}
+                  type="button"
+                  title={ic.label}
+                  aria-label={ic.label}
+                  onClick={() => setIcon(ic.id ? ic.id : undefined)}
+                  className={`h-10 rounded-xl border flex items-center justify-center transition active:scale-95 ${
+                    active
+                      ? 'border-[#FF6700] bg-[#FF6700]/16 text-[#FF6700]'
+                      : 'border-[var(--border-glass)] bg-[var(--bg-glass-subtle)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {ic.id ? (
+                    renderButtonIcon(ic.id, 'w-4 h-4')
+                  ) : (
+                    <span className="text-[10px] font-bold">Aa</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <p className="text-[11px] font-mono text-[var(--text-muted)]">
+          Chip Key: {keyPreview}
         </p>
 
-        <div className="grid grid-cols-2 gap-3 pt-1">
+        <div className="grid grid-cols-2 gap-3 pt-0.5">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[46px] rounded-xl bg-[var(--bg-glass-subtle)] text-sm font-semibold text-[var(--text-secondary)]"
+            className="min-h-[44px] rounded-xl bg-[var(--bg-glass-subtle)] text-sm font-semibold text-[var(--text-secondary)]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={!label.trim()}
-            className="min-h-[46px] rounded-xl bg-[#FF6700] text-sm font-semibold text-white disabled:opacity-40"
+            className="min-h-[44px] rounded-xl bg-[#FF6700] text-sm font-semibold text-white disabled:opacity-40"
           >
             Save
           </button>
@@ -322,7 +491,7 @@ export const ButtonActionSheet: React.FC<ButtonActionSheetProps> = ({
         className="w-full min-h-[48px] px-4 rounded-2xl bg-[var(--bg-glass-subtle)] text-sm font-medium text-[var(--text-primary)] flex items-center gap-3 active:scale-[0.98]"
       >
         <Pencil className="w-4 h-4 text-[var(--text-secondary)]" />
-        Rename Button
+        Edit Button (Name, Color, Shape)
       </button>
       {learned && (
         <button

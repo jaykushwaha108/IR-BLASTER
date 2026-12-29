@@ -48,6 +48,7 @@ import {
   AuthPasswordModal,
   ButtonActionSheet,
   ButtonLabelModal,
+  ButtonStyleUpdates,
   ConfirmModal,
   CustomRemoteModal,
   RenameRemoteModal,
@@ -582,15 +583,35 @@ export default function App() {
   );
 
   const handleSaveButtonLabel = useCallback(
-    (label: string) => {
+    (updates: ButtonStyleUpdates) => {
       if (!buttonEditTarget) return;
       const { mode, remote, button, keyPreview } = buttonEditTarget;
 
       let nextButtons: RemoteButton[];
       if (mode === 'add') {
-        nextButtons = [...remote.b, { k: keyPreview, l: label, r: 'custom' }];
+        nextButtons = [
+          ...remote.b,
+          {
+            k: keyPreview,
+            l: updates.label,
+            r: 'custom',
+            ...(updates.color ? { c: updates.color } : {}),
+            ...(updates.shape ? { sh: updates.shape } : {}),
+            ...(updates.icon ? { ic: updates.icon } : {}),
+          },
+        ];
       } else if (button) {
-        nextButtons = remote.b.map((b) => (b.k === button.k ? { ...b, l: label } : b));
+        nextButtons = remote.b.map((b) => {
+          if (b.k !== button.k) return b;
+          const updated: RemoteButton = { ...b, l: updates.label };
+          if (updates.color) updated.c = updates.color;
+          else delete updated.c;
+          if (updates.shape) updated.sh = updates.shape;
+          else delete updated.sh;
+          if (updates.icon) updated.ic = updates.icon;
+          else delete updated.ic;
+          return updated;
+        });
       } else {
         setButtonEditTarget(null);
         return;
@@ -601,7 +622,7 @@ export default function App() {
         remotes: layout.remotes.map((r) => (r.id === remote.id ? { ...r, b: nextButtons } : r)),
       };
 
-      void persistLayout(next, mode === 'add' ? `Added ${label}` : 'Button renamed').then((ok) => {
+      void persistLayout(next, mode === 'add' ? `Added ${updates.label}` : 'Button updated').then((ok) => {
         if (ok) setButtonEditTarget(null);
       });
     },
@@ -716,7 +737,7 @@ export default function App() {
     activeTab === 'remotes'
       ? openRemote
         ? openRemote.n
-        : 'Mi IR Remote'
+        : 'IR BLASTER'
       : activeTab === 'ac'
       ? 'AC Auto'
       : 'Settings';
@@ -728,20 +749,15 @@ export default function App() {
         {/* Clean Minimal Top Header */}
         <header className="glass-panel sticky top-0 z-30 border-t-0 border-x-0 px-4 pb-2.5 flex items-center justify-between gap-2 pt-safe">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span
+            <img
               key={irFlashKey}
-              title="IR Blaster LED"
-              className={`w-2.5 h-2.5 rounded-full shrink-0 bg-[#FF6700] ${
-                irFlashKey > 0
-                  ? 'animate-ir-flash'
-                  : demoMode
-                  ? 'opacity-85'
-                  : connected
-                  ? 'opacity-95 shadow-[0_0_8px_rgba(255,103,0,0.6)]'
-                  : 'opacity-30'
+              src="/pwa-192x192.png"
+              alt="IR BLASTER"
+              className={`w-7 h-7 rounded-lg shrink-0 ${
+                irFlashKey > 0 ? 'animate-ir-flash' : ''
               }`}
             />
-            <span className="text-[17px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
+            <span className="text-[16px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
               {headerTitle}
             </span>
           </div>
@@ -997,8 +1013,11 @@ export default function App() {
 
         {buttonEditTarget && (
           <ButtonLabelModal
-            title={buttonEditTarget.mode === 'add' ? 'Add Custom Button' : 'Rename Button'}
+            title={buttonEditTarget.mode === 'add' ? 'Add Custom Button' : 'Edit Button'}
             initialLabel={buttonEditTarget.button?.l || ''}
+            initialColor={buttonEditTarget.button?.c}
+            initialShape={buttonEditTarget.button?.sh}
+            initialIcon={buttonEditTarget.button?.ic}
             keyPreview={buttonEditTarget.keyPreview}
             onSave={handleSaveButtonLabel}
             onClose={() => setButtonEditTarget(null)}

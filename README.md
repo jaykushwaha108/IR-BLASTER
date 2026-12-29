@@ -1,6 +1,6 @@
-# IR Blaster — ESP8266 Hardware, Firmware & Android App
+# <img src="assets/ir_blaster_logo.png" alt="IR BLASTER Logo" width="38" align="absmiddle" /> IR BLASTER — ESP8266 Hardware, Firmware & Android App
 
-A standalone WiFi Universal IR Blaster built on **ESP8266 (ESP-12F / NodeMCU / D1 mini)** paired with a **Mi IR Remote** Android/PWA controller app.
+A standalone WiFi Universal IR Blaster built on **ESP8266 (ESP-12F / NodeMCU / D1 mini)** paired with the **IR BLASTER** Android/PWA controller app.
 
 - **Android APK (Cloud Built):** Download the latest release from [GitHub Releases](https://github.com/jaykushwaha108/IR-BLASTER/releases/latest)
 

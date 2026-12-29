@@ -164,7 +164,7 @@ const demo: DemoState = {
   lastCaptureTime: 0,
   lastCode: null,
   lastDesc: 'Waiting for IR signal',
-  deviceName: 'Mi IR Blaster (Demo)',
+  deviceName: 'IR BLASTER (Demo)',
   codes: loadDemoCodes(),
 };
 

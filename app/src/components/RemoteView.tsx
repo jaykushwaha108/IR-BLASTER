@@ -21,6 +21,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { ACState, RemoteButton, RemoteDevice } from '../types';
+import {
+  getCustomButtonStyle,
+  getShapeClass,
+  renderButtonIcon,
+  resolveButtonHex,
+} from '../lib/buttonStyle';
 
 interface RemoteViewProps {
   remote: RemoteDevice;
@@ -51,6 +57,7 @@ interface TactileKeyProps {
   editMode: boolean;
   className?: string;
   hideDot?: boolean;
+  iconOnly?: boolean;
   variant?: 'default' | 'power' | 'ghost';
   onTap: (btn: RemoteButton) => void;
   onLongPress: (btn: RemoteButton) => void;
@@ -63,6 +70,7 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
   editMode,
   className = '',
   hideDot = false,
+  iconOnly = false,
   variant = 'default',
   onTap,
   onLongPress,
@@ -95,8 +103,17 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
     onTap(btn);
   }, [btn, onTap]);
 
+  const customStyle = getCustomButtonStyle(
+    btn.c && btn.c.startsWith('#') ? btn.c : undefined,
+    learned
+  );
+  const shapeOverride = getShapeClass(btn.sh);
+  const hasCustomColor = Boolean(customStyle);
+
   const stateClass =
-    variant === 'ghost'
+    hasCustomColor
+      ? 'border transition-transform active:scale-95 active:translate-y-[1.5px]'
+      : variant === 'ghost'
       ? ''
       : variant === 'power'
       ? learned
@@ -106,9 +123,21 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
       ? 'hw-key'
       : 'hw-key-dim';
 
+  // Override border radius cleanly if user picked a custom shape
+  const finalClass = shapeOverride
+    ? `${className.replace(/\brounded-(?:full|3xl|2xl|xl|lg|md|sm|none)\b/g, '').replace(/\baspect-square\b/g, '')} ${shapeOverride}`
+    : className;
+
+  const isCircleShape = btn.sh === 'circle';
+  const showIconOnly = iconOnly || isCircleShape;
+  const renderedIcon = btn.ic
+    ? renderButtonIcon(btn.ic, showIconOnly ? 'w-5 h-5' : 'w-4 h-4')
+    : null;
+
   return (
     <button
       type="button"
+      style={customStyle}
       onPointerDown={startHold}
       onPointerUp={cancelHold}
       onPointerLeave={cancelHold}
@@ -118,20 +147,35 @@ const TactileKey: React.FC<TactileKeyProps> = React.memo(({
       }}
       onClick={handleClick}
       aria-label={`${btn.l}${learned ? '' : ' (tap to learn)'}`}
-      className={`relative select-none touch-manipulation flex items-center justify-center ${stateClass} ${className}`}
+      className={`relative select-none touch-manipulation flex items-center justify-center ${stateClass} ${finalClass}`}
     >
       {learned && !hideDot && variant === 'default' && (
         <span
           aria-hidden="true"
           className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
-            btn.c === 'ac' ? 'bg-[#0B6BCB]' : 'bg-[#FF6700]'
+            hasCustomColor
+              ? 'bg-current opacity-75'
+              : btn.c === 'ac'
+              ? 'bg-[#0B6BCB]'
+              : 'bg-[#FF6700]'
           }`}
         />
       )}
-      {children ?? (
-        <span className="text-[12px] font-semibold leading-tight px-1.5 truncate">
-          {btn.l}
+      {renderedIcon ? (
+        <span className={`flex items-center justify-center ${showIconOnly ? '' : 'gap-1.5 px-1'}`}>
+          {renderedIcon}
+          {!showIconOnly && (
+            <span className="text-[11px] font-semibold leading-tight truncate max-w-[82px]">
+              {btn.l}
+            </span>
+          )}
         </span>
+      ) : (
+        children ?? (
+          <span className="text-[12px] font-semibold leading-tight px-1.5 truncate">
+            {btn.l}
+          </span>
+        )
       )}
     </button>
   );
@@ -331,13 +375,31 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onEditButton(remote, btn)}
-                    className="flex-1 text-left min-w-0 py-1"
+                    className="flex-1 flex items-center gap-2.5 text-left min-w-0 py-1"
                   >
-                    <div className="text-sm font-medium text-[var(--text-primary)] truncate">
-                      {btn.l}
-                    </div>
-                    <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                      {btn.k} · {isLearned ? 'learned' : 'empty'}
+                    <span
+                      style={getCustomButtonStyle(resolveButtonHex(btn.c) ?? undefined, true)}
+                      className={`w-9 h-9 shrink-0 flex items-center justify-center border ${
+                        resolveButtonHex(btn.c)
+                          ? ''
+                          : 'bg-[var(--bg-surface)] border-[var(--border-glass)] text-[var(--text-primary)]'
+                      } ${getShapeClass(btn.sh) || 'rounded-xl'}`}
+                    >
+                      {btn.ic ? (
+                        renderButtonIcon(btn.ic, 'w-4 h-4')
+                      ) : (
+                        <span className="text-[10px] font-bold uppercase">
+                          {btn.l.slice(0, 2)}
+                        </span>
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-[var(--text-primary)] truncate">
+                        {btn.l}
+                      </div>
+                      <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                        {btn.k} · {isLearned ? 'learned' : 'empty'}
+                      </div>
                     </div>
                   </button>
 
@@ -414,6 +476,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       variant="power"
                       hideDot
+                      iconOnly
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
                       className="w-16 h-16 rounded-full"
@@ -457,6 +520,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       editMode={editMode}
                       variant="power"
                       hideDot
+                      iconOnly
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
                       className="w-12 h-12 rounded-full"
@@ -490,6 +554,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                       btn={mute}
                       learned={learnedKeys.has(mute.k)}
                       editMode={editMode}
+                      iconOnly
                       onTap={handleTap}
                       onLongPress={onLongPressKey}
                       className="w-12 h-12 rounded-full"
@@ -578,6 +643,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
+                        iconOnly
                         className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronUp
@@ -597,6 +663,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
+                        iconOnly
                         className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronLeft
@@ -632,6 +699,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
+                        iconOnly
                         className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronRight
@@ -651,6 +719,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                         onTap={handleTap}
                         onLongPress={onLongPressKey}
                         hideDot
+                        iconOnly
                         className="w-full h-full rounded-2xl active:scale-90"
                       >
                         <ChevronDown
@@ -677,6 +746,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
                     hideDot
+                    iconOnly
                     className="w-full h-12 rounded-full"
                   >
                     <Plus className="w-5 h-5" />
@@ -691,6 +761,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
                     hideDot
+                    iconOnly
                     className="w-full h-12 rounded-full"
                   >
                     <Minus className="w-5 h-5" />
@@ -757,6 +828,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
                     hideDot
+                    iconOnly
                     className="w-full h-12 rounded-full"
                   >
                     <ChevronUp className="w-5 h-5" />
@@ -771,6 +843,7 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                     onTap={handleTap}
                     onLongPress={onLongPressKey}
                     hideDot
+                    iconOnly
                     className="w-full h-12 rounded-full"
                   >
                     <ChevronDown className="w-5 h-5" />
@@ -857,8 +930,8 @@ export const RemoteView: React.FC<RemoteViewProps> = ({
                 <Plus className="w-3.5 h-3.5" />
                 Add Custom Key
               </button>
-              <span className="text-[10px] text-[var(--text-muted)] opacity-60">
-                Tap unlit key to learn · Hold any key to edit
+                <span className="text-[10px] text-[var(--text-muted)] opacity-60">
+                Tap key to learn · Hold any key to edit style
               </span>
             </div>
           </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-ir-remote-v1';
+const CACHE_NAME = 'ir-blaster-v2';
 const APP_SHELL = [
   '/',
   '/index.html',

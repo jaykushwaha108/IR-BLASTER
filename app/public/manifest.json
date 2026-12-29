@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Mi IR Remote",
-  "short_name": "Mi IR",
+  "name": "IR BLASTER",
+  "short_name": "IR BLASTER",
   "description": "Offline-first universal remote for ESP8266 WiFi IR Blaster.",
   "start_url": "/",
   "scope": "/",
